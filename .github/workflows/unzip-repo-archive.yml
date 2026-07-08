@@ -1,0 +1,41 @@
+name: Unzip repository archive
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/unzip-repo-archive.yml
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="Kotabase-NG-main.zip"
+          test -f "$archive"
+          unzip -o "$archive" -d .
+
+      - name: Commit extracted files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted changes to commit."
+            exit 0
+          fi
+          git commit -m "Unzip Kotabase-NG-main.zip"
+          git push
