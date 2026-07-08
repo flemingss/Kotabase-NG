@@ -1,0 +1,30 @@
+{% if notice %}
+<p class="review-feedback">{{ notice }}</p>
+{% endif %}
+
+{% if pending %}
+<ul class="proposal-list">
+  {% for p in pending %}
+  <li class="proposal-card">
+    <div class="proposal-header">
+      <span class="proposal-kind">{{ p.kind }}</span>
+      <span class="muted">#{{ p.id }}</span>
+    </div>
+    <p class="proposal-rationale">{{ p.rationale }}</p>
+    <pre class="proposal-payload">{{ p.payload | tojson }}</pre>
+    <div class="proposal-actions">
+      <form hx-post="/advisor/{{ p.id }}/decide" hx-target="#proposal-list" hx-swap="innerHTML">
+        <input type="hidden" name="approved" value="true">
+        <button type="submit" class="btn btn-good">Approve</button>
+      </form>
+      <form hx-post="/advisor/{{ p.id }}/decide" hx-target="#proposal-list" hx-swap="innerHTML">
+        <input type="hidden" name="approved" value="false">
+        <button type="submit" class="btn btn-again">Reject</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty-state">No pending proposals.</p>
+{% endif %}

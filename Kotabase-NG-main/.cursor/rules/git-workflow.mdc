@@ -1,0 +1,31 @@
+---
+description: Git branching, commits, and merge request hygiene
+alwaysApply: true
+---
+
+# Git and MR workflow
+
+## Branching
+
+- `main`: protected, releasable; merge via MR only
+- Feature branches: short-lived — `feat/…`, `fix/…`, `chore/…`, `docs/…`
+
+## Commits
+
+- Conventional commits: `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`
+- Reference issues: `#123` in message body
+- Small, focused; suggest logical boundaries for multi-file changes
+- **Only commit when the user explicitly asks**
+
+## Merge requests
+
+- CI green before merge
+- Clear summary: what, why, how to verify
+- At least one human review expected for `main`
+- Update MR description when behavior changes
+
+## Do not
+
+- Force-push `main`
+- Commit `.env`, credentials, or `data/` contents
+- Amend pushed commits unless user requests and hook requires it

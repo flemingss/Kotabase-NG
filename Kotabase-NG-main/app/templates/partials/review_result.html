@@ -1,0 +1,12 @@
+<div class="review-feedback">
+  <p>Logged <strong>{{ outcome }}</strong> — next review in <strong>{{ due_in }}</strong></p>
+</div>
+{% if next_card %}
+{% set card = next_card %}
+{% include "partials/review_card.html" %}
+{% else %}
+<div class="empty-state">
+  <p>Session complete.</p>
+  <a class="btn btn-primary" href="/">Home</a>
+</div>
+{% endif %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Advisor — Kotabase{% endblock %}
+{% block main_class %}container-wide{% endblock %}
+{% block content %}
+<h1>Advisor</h1>
+<p class="lede">LLM-proposed graph changes require your approval before they enter the knowledge graph.</p>
+
+<section class="advisor-run">
+  <h2>Run advisor</h2>
+  <form hx-post="/advisor/run" hx-target="#proposal-list" hx-swap="innerHTML">
+    <label for="unmatched">Unmatched immersion terms (comma-separated, optional)</label>
+    <input type="text" id="unmatched" name="unmatched" placeholder="寿司, 食べる">
+    <button type="submit" class="btn btn-primary">Generate proposals</button>
+  </form>
+</section>
+
+<div id="proposal-list">
+  {% include "partials/advisor_list.html" %}
+</div>
+
+{% if decided %}
+<section class="advisor-history">
+  <h2>Recent decisions</h2>
+  <ul class="proposal-list">
+    {% for p in decided %}
+    <li class="proposal-card proposal-{{ p.status }}">
+      <span class="proposal-kind">{{ p.kind }}</span>
+      <span class="proposal-status">{{ p.status }}</span>
+      <p>{{ p.rationale }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

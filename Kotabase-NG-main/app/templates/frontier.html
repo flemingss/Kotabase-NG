@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Frontier — Kotabase{% endblock %}
+{% block main_class %}container-wide{% endblock %}
+{% block content %}
+<h1>Frontier</h1>
+<p class="lede">Mastered nodes are inked, unlockable outlined, locked faint.</p>
+
+<form class="tier-filter" method="get" action="/frontier">
+  <label for="tier">Kyōiku grade</label>
+  <select name="tier" id="tier" onchange="this.form.submit()">
+    <option value="">All grades</option>
+    {% for t in tiers %}
+    <option value="{{ t }}" {% if tier == t %}selected{% endif %}>{{ t }}</option>
+    {% endfor %}
+  </select>
+</form>
+
+<ul class="legend">
+  <li><span class="swatch mastered"></span> Mastered {{ summary.mastered }}</li>
+  <li><span class="swatch learning"></span> Learning {{ summary.learning }}</li>
+  <li><span class="swatch unlockable"></span> Unlockable {{ summary.unlockable }}</li>
+  <li><span class="swatch locked"></span> Locked {{ summary.locked }}</li>
+</ul>
+
+<div class="node-grid">
+  {% for node in nodes %}
+  <a href="/node/{{ node.id }}" class="node-cell {{ node.access }}" title="{{ node.meaning }}">
+    <span class="jp">{{ node.label }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,361 @@
+# Kotobase — High-Level Design v2.0
+
+**Design status:** build reference. Supersedes `kotobase_core_hld_v1_4.md` — not as
+a revision of it, but as a deliberate rescope. That document was ready for
+implementation and never got built; four revisions of hardening an
+event-sourced, hexagonal, multi-adapter architecture for a single learner is
+itself the failure mode it warned about in its own risk table ("scope
+gravity"). This document is written to be finished, not just correct.
+
+**What changed.** The old design modeled a platform: pluggable adapters behind
+a versioned Core Port, event sourcing with upcasters and replay, milestone
+exit gates with 12-point checklists. This design models a **knowledge graph** of the Japanese acquisition journey, a
+**learner progress** layer on top, and **learning clients** that read and write
+through a plain **domain API** — no ports, no adapters, no event log. Where the old
+document asked "how do we make this survive years of dogfooding by an
+unknown set of future adapters," this one asks "what does a single learner
+actually need to go from zero to job-ready." Everything not in service of
+that question was cut.
+
+**Status as of this document.** This isn't a from-scratch plan. The graph
+schema, a real curriculum-grounded seed (2,383 kanji, 7,972 vocab, 11,157
+auto-derived prerequisite edges), and three verification queries already run
+against a local Postgres instance. §12 describes exactly what exists. This
+document exists to take that from proof-of-concept to buildable end state.
+
+---
+
+## 1. Vision and scope
+
+**Product vision.** One authoritative model of what a single learner knows,
+is learning, and hasn't reached yet, across kana, kanji, vocabulary, grammar,
+and register — grounded against real Japanese sources rather than authored
+by hand — with learning tools (SRS, immersion, role-play, an LLM tutor)
+plugged in as thin clients against that model. An LLM advisor may propose
+changes to the model; only the learner approves them.
+
+**In scope.** Single learner, single deployment, self-hosted. Text-first.
+Journey scope is kana through business-register/near-native — the graph
+already carries both the native-curriculum literacy backbone (kyōiku/jōyō
+kanji) and the JLPT cross-reference tier as tags on the same nodes, not
+parallel tracks.
+
+**Deliberately out of scope, and why:**
+
+| Cut from v1.4 | Why it doesn't earn its cost here |
+|---|---|
+| Event sourcing, upcasters, replay | Solves "reconstruct state after schema evolves" for a system with many writers over years. One learner, one writer — a migrations tool (Alembic) covers this. |
+| Hexagonal Core Port / adapter abstraction | Solves "swap adapters without touching domain logic." There is no second adapter to swap to. A plain Python function module is the entire contract. |
+| Multi-tenant | There is one tenant. |
+| M0–M6 exit-gate governance | Solves coordination across contributors/time. It's one person; the risk it guards against (scope gravity) is better guarded by keeping this document short. |
+| TTS/STT, pitch accent, handwriting | Genuinely later. Nullable hooks aren't needed speculatively — add them when a learning client needs them. |
+
+**Non-goals (unchanged from v1.4):** replacing real-world practice; social
+features; becoming a media host.
+
+---
+
+## 2. Domain vocabulary
+
+See [`GLOSSARY.md`](GLOSSARY.md) for the full mapping to standard software terms.
+
+| Term | Definition |
+|---|---|
+| **Node** | One learnable entity: kanji, vocab item, grammar pattern, or (later) collocation. Stable id, label, reading, meaning. |
+| **Prerequisite edge** (`prereqs`) | Directed dependency `node → requires_node` with `reason`: `component` (strict AND — vocab requires component kanji), `sequence` (threshold gate — grade ordering), or `llm_proposed` (draft, pending approval). |
+| **Curriculum tag** (`track_tags`) | `(node, track, tier)` triple from a source curriculum — `kyoiku:grade_2`, `jlpt:N4`, `keigo:kenjougo_1`. Enables multi-source tagging without duplicate nodes. |
+| **Synthetic gate node** | Aggregate prerequisite representing "grade N substantially known," sequencing kanji without pairwise edges. See §3.2. |
+| **Learner state** | Per-node progress (`unknown` / `active` / `learning` / `known` / `mastered` / `suspended`) plus FSRS scheduling payload. The only per-learner mutable graph overlay. |
+| **Frontier** (unlockable nodes) | Unknown nodes whose prerequisites are satisfied — `get_frontier()` is the shared query for "what can be learned next." |
+| **Review** | Append-only recall attempt (outcome, channel, retrieval mode, timestamp). Drives FSRS. |
+| **Exposure event** (`encounters`) | Logged passive input from immersion. Does not schedule reviews. |
+| **Graph change proposal** | LLM-suggested mutation (`add_node` / `add_prereq` / `reorder`) in `pending` until human approval. |
+| **Learning client** | Thin client (SRS, immersion, role-play, tutor) that calls the domain API (§4) only — never the database. |
+
+---
+
+## 3. Data model
+
+Already implemented in `sql/schema.sql` and seeded in `sql/kotobase_seed.dump`.
+
+```mermaid
+erDiagram
+  nodes ||--o{ prereqs : "node_id"
+  nodes ||--o{ track_tags : "node_id"
+  nodes ||--o| learner_state : "node_id"
+  nodes ||--o{ reviews : "node_id"
+  nodes ||--o{ encounters : "node_id"
+  nodes {
+    text id PK
+    text type
+    text label
+    text reading
+    text meaning
+    jsonb meta
+  }
+  prereqs {
+    text node_id FK
+    text requires_node_id FK
+    text reason
+  }
+  track_tags {
+    text node_id FK
+    text track
+    text tier
+  }
+  learner_state {
+    text node_id PK
+    text status
+    jsonb fsrs
+    timestamptz last_touched
+  }
+  reviews {
+    bigserial id PK
+    text node_id FK
+    timestamptz ts
+    text outcome
+    text channel
+    text retrieval_mode
+  }
+```
+
+### 3.1 Why `reason` on `prereqs` matters
+
+The frontier query (§4) treats prereqs differently depending on `reason`:
+
+- **`component`** — strict AND. A vocab word needs *every* kanji it's
+  written with known before it's a fair candidate. This is already proven
+  (§12): 残念 correctly requires both 残 and 念.
+- **`sequence`** / gate edges — soft threshold. You don't need literally
+  every grade-2 kanji known before grade-3 becomes fair game; you need
+  *most* of them. See §3.3.
+- **`llm_proposed`** — inert until an `advisor_proposals` row is approved
+  and a real `component`/`sequence` edge is written. Never gates anything
+  on its own.
+
+### 3.2 Known gap this document closes: kanji sequencing
+
+At handoff, kanji nodes carry grade as a *tag*, not an edge — so the
+frontier query correctly gates vocab (via `component` edges) but doesn't
+yet gate kanji against each other by grade. Decision:
+
+Introduce **gate nodes**, one per kyōiku grade and one for general jōyō:
+`gate_kyoiku_2` … `gate_kyoiku_6`, `gate_joyo_general`. Each gate node:
+
+- Has a `sequence` prereq edge *from* every kanji in the *next* tier
+  (e.g. every grade-3 kanji requires `gate_kyoiku_3`... to be precise: every
+  grade-3 kanji requires `gate_kyoiku_2`, gating grade 3 on grade 2's gate).
+- Has a `meta.threshold` (default `0.8`) — the fraction of the *previous*
+  grade's kanji that must be `known`/`mastered` for the gate itself to
+  count as satisfied.
+
+The frontier function computes gate satisfaction by fraction, not strict
+AND, and treats an unsatisfied gate as an unmet `sequence` prereq the same
+way an unmet `component` prereq blocks a vocab word. This is a small,
+mechanical addition to `seed/ingest.py` (generate 5 gate nodes + ~2,300
+edges from existing tag data) and to the frontier query (branch on
+`reason`). No schema change required — `prereqs.reason` already exists for
+this.
+
+### 3.3 Goal profile
+
+`goal.profile` is a small JSON blob, not a versioned schema: `{"focus":
+"reading-first", "notes": "prioritize business vocab once N3 kanji
+solid"}`. It's read by the advisor (§6) and by learning client ranking logic as a
+soft signal, not a hard filter. Deliberately unstructured — formalize only
+if a real need shows up.
+
+---
+
+## 4. Domain API
+
+One Python package (`core/`), imported directly by the web UI and scripts —
+no network hop, no versioned HTTP contract, because there is exactly one
+process talking to this database. If a second consumer needs remote access,
+wrap this package in a thin FastAPI layer then; don't build the wrapper
+speculatively.
+
+| Function | Does |
+|---|---|
+| `get_node(id)` | Fetch one node with its tags and prereqs. |
+| `get_frontier(limit, track=None)` | Nodes with all `component` prereqs known and all `sequence`/gate prereqs above threshold, not yet known. The shared "what's next" query. |
+| `get_due(limit)` | Nodes with `learner_state.fsrs.due_at <= now()`, ordered by overdue-ness. What SRS pulls from. |
+| `log_review(node_id, outcome, channel, retrieval_mode, rt_ms, module)` | Appends to `reviews`, recomputes FSRS state via `core/fsrs.py`, updates `learner_state`. `module` = learning client id. One transaction. |
+| `log_encounter(node_id, module, context)` | Appends exposure event to `encounters`. `module` = learning client id. Never touches FSRS. |
+| `get_goal()` / `set_goal(profile)` | Read/write the single-row goal table. |
+| `propose(kind, payload, rationale)` | Advisor writes a pending row to `advisor_proposals`. Never writes to `nodes`/`prereqs` directly. |
+| `list_proposals(status='pending')` / `decide_proposal(id, approved: bool)` | Human review loop. Approval performs the actual `nodes`/`prereqs` insert inside the same transaction as marking the proposal decided. |
+
+This table *is* the contract. A learning client is anything that only calls these
+functions.
+
+---
+
+## 5. FSRS integration
+
+`learner_state.fsrs` stores `{stability, difficulty, due_at, reps,
+lapses}`. `core/fsrs.py` wraps `py-fsrs`: given the current fsrs state and
+a review outcome (`again`/`hard`/`good`/`easy`, mapping to ratings 1–4),
+compute the next state and `due_at`. Default FSRS parameters to start;
+revisit only if calibration against your own review history says
+otherwise — don't pre-tune against no data.
+
+`log_review` is the only writer to `learner_state.fsrs`. Learning clients never
+compute FSRS themselves; they call `log_review` and get back the updated
+state if they need to display it (e.g. "next review in 3 days").
+
+---
+
+## 6. LLM advisor
+
+Runs on demand (a button in the web UI, or a scheduled job later — start with
+on demand). Input: current frontier, recent review error patterns (nodes
+with elevated `again`/`hard` rate), recent encounters not yet backed by a
+node (immersion content referencing something outside the graph), and
+`goal.profile`. Output: a JSON list of proposals, each `{kind, payload,
+rationale}`, written via `propose()`.
+
+Prompt contract (illustrative, refine in implementation):
+
+```
+You are advising on a Japanese learner's knowledge graph. Given:
+- frontier: [...]
+- weak nodes (elevated lapse rate): [...]
+- unmatched immersion terms: [...]
+- goal: {...}
+Propose up to 5 graph changes as JSON: [{"kind": "add_node"|"add_prereq"|"reorder",
+"payload": {...}, "rationale": "<one sentence>"}]. Only propose additions
+grounded in what's given — don't invent vocabulary not present in the input.
+```
+
+The advisor never calls `nodes`/`prereqs` insert functions directly — only
+`propose()`. This is the one hard boundary carried over from the old
+design's Core Port philosophy, kept because it's cheap and it's the thing
+that keeps "what you know" trustworthy.
+
+---
+
+## 7. Learning clients
+
+Each is a thin client. None gets its own schema.
+
+- **SRS review** — calls `get_due`, presents recognition/production
+  prompts, calls `log_review`. The daily-use core; build this first (M2).
+- **Immersion** — reads Emby (or any media source) subtitle/session data,
+  resolves tokens against `nodes` (SudachiPy tokenization, as in the old
+  design), calls `log_encounter` for resolved matches. Unresolved tokens
+  are just skipped, not stored — they become advisor input (§6) instead of
+  a formal "Unresolved Token" domain concept.
+- **Role-play** — LLM-generated conversation, grounded by frontier +
+  weak-node context so it exercises what's actually due. Turns the
+  learner produces get logged as `reviews` with `retrieval_mode:
+  production`.
+- **LLM tutor** — freeform chat, same grounding as role-play, lower
+  structure. Good candidate for reusing the role-play grounding code.
+
+---
+
+## 8. Web UI direction
+
+**Stack.** FastAPI + Jinja2 + HTMX, matching the earlier stack decision and
+the "portable, easy to run solo" constraint — server-rendered, no SPA
+build step, no client state management for what's fundamentally a
+database-browsing-and-review app. Postgres throughout (already proven
+locally); no SQLite detour.
+
+**Visual direction** (a starting point to refine when you actually build
+it, not a locked spec): the generic AI-template defaults — cream-and-
+terracotta, near-black-and-neon, broadsheet-hairlines — don't fit this
+subject and should be avoided on purpose. A direction actually grounded in
+the material:
+
+- **Palette** — drawn from traditional Japanese pigment names rather than
+  a generic accent color, since that's the actual visual vocabulary of the
+  subject: `#F7F5F0` (生成り, kinari — paper), `#1B3A4B` (藍色, ai-iro —
+  indigo, primary), `#9E2A2B` (朱色, shu-iro — vermilion, for due/attention
+  states), `#2C2C2C` (墨, sumi — ink, text), `#8A8776` (muted stone, for
+  disabled/unlearned states).
+- **Type** — a clean geometric sans for Latin UI chrome, paired with a
+  proper CJK web font for Japanese text (Noto Sans JP or similar) —
+  something most templates never have to think about, but this app can't
+  skip it.
+- **Signature element** — the frontier itself, visualized as a graph where
+  mastered nodes render filled/inked (sumi), frontier nodes render
+  outlined, and locked nodes render faint. This isn't decoration — it's
+  the actual mechanic (§3, §4) made visible, which is the point: a good
+  signature element encodes real content instead of sitting on top of it.
+
+**Screens, roughly in build order:** due-review loop (M2) → frontier
+browser (M2) → advisor proposal review (M4) → immersion/role-play session
+views (M3).
+
+---
+
+## 9. Deployment path
+
+Local Postgres (proven, §12) → containerize (a `Dockerfile` + `docker-
+compose.yml` for app+db) → validate on a scratch namespace on Apex Flare,
+kept isolated from anything else running → promote to a real always-on
+deployment only after:
+
+1. A full migration drill (Alembic) that doesn't lose seeded data.
+2. A `pg_dump`/`pg_restore` round trip proven on the container, not just
+   bare Postgres.
+3. Real usage — a couple weeks of actual daily reviews — without a schema
+   change forcing a wipe.
+
+No formal exit-gate packet. Three checkable things, done once, is the
+right amount of ceremony for one learner's data.
+
+---
+
+## 10. Build order
+
+| Milestone | Deliverable | Acceptance criteria |
+|---|---|---|
+| **M0** | Repo scaffold, this document, existing schema/seed | Done — see §12 |
+| **M1** | Synthetic gate nodes + threshold gating (§3.2); domain API live against real DB | `get_frontier` gates kanji by grade, not just vocab by component |
+| **M2** | FSRS wiring (§5) + minimal SRS client, even CLI-first | Real review session updates `learner_state` correctly |
+| **M3** | Web UI (§8): due-review + unlockable-nodes browser | Preferable to the CLI for daily use |
+| **M4** | Immersion + role-play learning clients | Exposure events and production reviews from real use |
+| **M5** | Advisor approval workflow | An approved proposal is a real prerequisite edge |
+| **M6** | Containerize, deploy to Apex Flare per §9 | Passes the three deployment checks |
+
+Don't start M(n+1) because M(n)'s code exists — start it because you're
+actually using M(n) and want more. If a milestone isn't pulling its
+weight, cut it rather than finishing it out of momentum.
+
+---
+
+## 11. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Scope gravity (again) | This document is ~1/3 the length of v1.4 on purpose. If a future revision starts adding ports/events/gates back in without a concrete pain point forcing it, that's the signal to stop and cut, not to harden further. |
+| Advisor drift | Advisor never writes directly (§6) — proposals require approval. |
+| Kanji/vocab data goes stale | `seed/fetch_data.sh` re-pulls from source; re-running `ingest.py` is idempotent (`ON CONFLICT DO NOTHING`). |
+| Single-person bus factor | This document plus the verification queries in `sql/verification_queries.sql` are the executable documentation — a future you (or anyone else) can re-derive intent from what actually runs, not just prose. |
+
+---
+
+## 12. Current state (M0 baseline)
+
+Already done, proven against a local Postgres instance:
+
+- `sql/schema.sql` — the full schema above, applied and working.
+- `seed/ingest.py` — pulls kanji grade/JLPT data (KANJIDIC2-derived) and
+  JLPT vocab lists (N1–N5), builds 2,383 kanji nodes and 7,972 vocab nodes,
+  and auto-derives 11,157 `component` prereq edges by scanning each
+  vocab's written form against the kanji set.
+- A hand-seeded keigo track (5 nodes, Bunka-chō's five-category
+  classification) proving the schema holds a third source curriculum
+  without modification.
+- `sql/verification_queries.sql` — three queries verifying (1) multi-source
+  tagging: a single kanji node carrying both `kyoiku` and `jlpt` tags,
+  (2) auto-derived prerequisite edges: vocab resolving to component kanji,
+  (3) unlockable nodes: prerequisite gating on `component` edges.
+- `sql/kotobase_seed.dump` — a restorable snapshot of the above.
+
+M1 is the very next thing: gate nodes and the threshold-based `sequence`
+gating described in §3.2, which is the one honest gap between this
+baseline and what §4's `get_frontier` needs to fully deliver on.

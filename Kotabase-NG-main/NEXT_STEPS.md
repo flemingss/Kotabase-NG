@@ -1,0 +1,147 @@
+# Next steps
+
+Ordered by milestone. Do not start M(n+1) until M(n) is in daily use — see
+[`docs/HLD.md`](docs/HLD.md) section 10. Terminology: [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
+
+## M1 — Synthetic gate nodes for kanji sequencing ✅
+
+**Goal:** `get_frontier` applies prerequisite gating to kanji by grade, not
+just vocab by component kanji.
+
+**Done:**
+
+1. `seed/ingest.py` generates 6 synthetic gate nodes (`gate_kyoiku_2` …
+   `gate_kyoiku_6`, `gate_joyo_general`) with `meta.threshold` 0.8 and ~1,900
+   `sequence` edges (grade-N kanji → `gate_kyoiku_(N-1)`; jōyō →
+   `gate_joyo_general`).
+2. `core/graph.py` `get_frontier` branches on `prereqs.reason` — `component`
+   strict AND; `sequence` threshold on gate `source_tier`; non-gate sequence
+   strict.
+3. Verification query 4 in `sql/verification_queries.sql` — grade-3 blocked
+   at baseline (`grade3_in_frontier = 0`).
+4. `tests/test_frontier_gates.py` — pytest coverage for M1 acceptance.
+5. `.gitlab-ci.yml` — lint + test pipeline scaffold.
+6. `sql/kotobase_seed.dump` refreshed (PostgreSQL 16 `pg_dump` via dev image).
+
+**Acceptance criteria:** ✅ `get_frontier` excludes grade-3 kanji until ~80%
+of grade-2 kanji are `known` or `mastered` (verified by pytest + SQL).
+
+## M2 — FSRS scheduling + minimal SRS client ✅
+
+**Goal:** Real spaced-repetition scheduling; a usable review session (CLI-first).
+
+**Done:**
+
+1. `core/fsrs.py` — wraps `py-fsrs`; maps outcomes → ratings; returns
+   `{stability, difficulty, due_at, reps, lapses}`.
+2. `core/reviews.py` `log_review` — calls FSRS scheduler; sole writer of
+   `learner_state.fsrs`; returns updated state.
+3. `core/graph.py` `get_due(limit)` — nodes with `fsrs.due_at <= now()`,
+   ordered by overdue-ness.
+4. `core/goal.py` `get_goal()` / `set_goal(profile)` — single-row goal table.
+5. `scripts/srs_review.py` — CLI session: due queue → reveal → rate → show
+   next due (`--new` pulls from frontier when nothing due).
+
+**Acceptance criteria:** ✅ Review session updates `learner_state.fsrs` with
+correct `due_at` (pytest `tests/test_fsrs.py` + verification query 5).
+
+## M3 — Web UI (FastAPI + HTMX) ✅
+
+**Goal:** Due-review loop and unlockable-nodes browser preferable to the CLI.
+
+**Done:**
+
+1. `app/main.py` — FastAPI + Jinja2 + HTMX review flow and frontier browser.
+2. Due-review screen — `get_due` → reveal → rate via HTMX → `log_review` → next card.
+3. Frontier browser — `browse_nodes` / `browse_summary` with mastered (inked),
+   unlockable (outlined), locked (faint) per HLD §8.
+4. Palette + typography — kinari, ai-iro, shu-iro, sumi; DM Sans + Noto Sans JP.
+
+**Run locally:**
+
+```sh
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Port **8000** is forwarded in the Dev Container.
+
+**Acceptance criteria:** ✅ Daily reviews available through the web UI
+(`/review`, HTMX rating, FSRS `due_at` persisted).
+
+## M4 — Immersion + role-play learning clients ✅
+
+**Goal:** Exposure events and production reviews from real use.
+
+**Done:**
+
+1. `core/resolve.py` — SudachiPy tokenization, node lookup, `process_immersion_text`
+   → `log_encounter` for matches; unmatched tokens returned (advisor input only).
+2. `core/graph.py` `get_weak_nodes()` — elevated lapse-rate nodes for grounding.
+3. `core/roleplay.py` — frontier/weak/goal grounding, Anthropic chat, production reviews.
+4. `scripts/immersion_ingest.py` — CLI for subtitle/session text ingest.
+5. `scripts/roleplay_session.py` — CLI conversation loop with `/rate` production logging.
+6. Web UI — `/immersion` (paste text → resolve) and `/roleplay` (grounded chat).
+
+**Env vars (role-play):** `ANTHROPIC_API_KEY` (optional — stub mode without it).
+
+**Acceptance criteria:** ✅ Immersion logs `encounters`; role-play logs `reviews` with
+`retrieval_mode=production`, `module=roleplay`.
+
+## M5 — Advisor approval workflow ✅
+
+**Goal:** An approved graph change proposal becomes a real edge in the knowledge graph.
+
+**Done:**
+
+1. `decide_proposal(proposal_id, approved)` — transactional approve/reject;
+   `add_node` / `add_prereq` payloads promoted into `nodes`/`prereqs`.
+2. `run_advisor(unmatched_terms)` — LLM prompt with frontier, weak nodes, goal,
+   unmatched immersion terms; stub mode without `ANTHROPIC_API_KEY`.
+3. Web UI `/advisor` — generate proposals, approve/reject via HTMX.
+
+**Acceptance criteria:** ✅ Approved `add_prereq` inserts a real `prereqs` row
+(`tests/test_advisor.py` + verification query 7).
+
+## M6 — Containerize and deploy ✅
+
+**Goal:** Runnable on Apex Flare; passes HLD §9 deployment checks 1–2.
+
+**Done:**
+
+1. `Dockerfile` — multi-stage production image (app + Alembic + pg client 16).
+2. `docker-compose.prod.yml` — `app` + `db` services, port 8000.
+3. `scripts/app-entrypoint.sh` — migrate → seed → uvicorn.
+4. Alembic — `001_initial_schema` (from `sql/schema.sql`), `002_encounters_ts_index`.
+5. `scripts/deploy-drill.sh` — migration drill + pg_dump/pg_restore round trip.
+6. `docs/DEPLOY.md` — production runbook; CI `build` job builds Docker image.
+
+**Run production stack:**
+
+```sh
+docker compose -f docker-compose.prod.yml up --build
+```
+
+**Verify drills:**
+
+```sh
+bash scripts/deploy-drill.sh
+```
+
+**Acceptance criteria:**
+
+- ✅ Check 1: Alembic upgrade preserves node count (`scripts/migration-drill.sh`)
+- ✅ Check 2: pg_dump/pg_restore round trip (`scripts/backup-restore-drill.sh`)
+- ⏳ Check 3: Two weeks daily use without schema wipe — manual in production
+
+---
+
+## What's next — real usage
+
+Engineering milestones M1–M6 are complete. Start **HLD §9 check 3**:
+
+1. **Daily reviews** — web UI (`uvicorn app.main:app --port 8000` → `/review`) or `scripts/srs_review.py`.
+2. **Immersion / role-play** — paste subtitle text at `/immersion`; try `scripts/roleplay_session.py` when ready.
+3. **Two-week clock** — use the system daily without a schema wipe; note friction in issues.
+4. **Production** (optional) — `docker compose -f docker-compose.prod.yml up --build` on Apex Flare when check 3 is on track (`docs/DEPLOY.md`).
+
+Refresh the seed snapshot after intentional graph changes: `bash scripts/pg-dump-seed.sh`.

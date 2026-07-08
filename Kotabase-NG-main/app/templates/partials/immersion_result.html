@@ -1,0 +1,22 @@
+<div class="immersion-result">
+  <h2>Results</h2>
+  <p>{{ result.encounter_count }} encounter(s) logged from {{ result.matched | length }} matched node(s).</p>
+
+  {% if result.matched %}
+  <h3>Matched</h3>
+  <ul class="match-list">
+    {% for m in result.matched %}
+    <li>
+      <span class="jp">{{ m.surface }}</span>
+      → <a href="/node/{{ m.id }}">{{ m.label }}</a>
+      <span class="muted">({{ m.type }})</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if result.unmatched %}
+  <h3>Unmatched <span class="muted">(advisor input — not stored)</span></h3>
+  <p class="unmatched-tokens jp">{{ result.unmatched | join('、') }}</p>
+  {% endif %}
+</div>

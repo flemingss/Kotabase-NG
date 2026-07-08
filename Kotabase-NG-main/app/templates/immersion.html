@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Immersion — Kotabase{% endblock %}
+{% block main_class %}container-wide{% endblock %}
+{% block content %}
+<h1>Immersion</h1>
+<p class="lede">Paste subtitle or session text — SudachiPy tokenizes, resolved nodes log encounters.</p>
+
+<form class="immersion-form" hx-post="/immersion" hx-target="#immersion-result" hx-swap="innerHTML">
+  <label for="text">Japanese text</label>
+  <textarea id="text" name="text" rows="8" required placeholder="例：今日は寿司を食べました。"></textarea>
+
+  <label for="context">Source note (optional)</label>
+  <input type="text" id="context" name="context" placeholder="episode-3, novel-ch12, …">
+
+  <button type="submit" class="btn btn-primary">Resolve &amp; log encounters</button>
+</form>
+
+<div id="immersion-result"></div>
+{% endblock %}

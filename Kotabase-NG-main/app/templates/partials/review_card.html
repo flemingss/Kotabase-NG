@@ -1,0 +1,34 @@
+{% if card %}
+<article class="review-card" id="card-{{ card.id }}">
+  <p class="card-type">{{ card.type }}</p>
+  <p class="card-prompt jp">{{ card.label }}</p>
+  {% if card.reading %}
+  <p class="card-reading jp">{{ card.reading }}</p>
+  {% endif %}
+
+  <div id="reveal-{{ card.id }}">
+    <button type="button" class="btn btn-secondary" id="reveal-btn-{{ card.id }}"
+            onclick="document.getElementById('meaning-{{ card.id }}').hidden=false; this.hidden=true;">
+      Reveal meaning
+    </button>
+    <p id="meaning-{{ card.id }}" class="card-meaning" hidden>{{ card.meaning }}</p>
+  </div>
+
+  <form class="rate-form"
+        hx-post="/review/{{ card.id }}/rate"
+        hx-target="#review-slot"
+        hx-swap="innerHTML">
+    <input type="hidden" name="new" value="{{ 'true' if introduce_new else 'false' }}">
+    <button type="submit" name="outcome" value="again" class="btn btn-again">Again</button>
+    <button type="submit" name="outcome" value="hard" class="btn btn-hard">Hard</button>
+    <button type="submit" name="outcome" value="good" class="btn btn-good">Good</button>
+    <button type="submit" name="outcome" value="easy" class="btn btn-easy">Easy</button>
+  </form>
+</article>
+{% else %}
+<div class="empty-state">
+  <p>Nothing to review.</p>
+  <a class="btn btn-primary" href="/review?new=1">Introduce from frontier</a>
+  <a class="btn btn-secondary" href="/">Home</a>
+</div>
+{% endif %}

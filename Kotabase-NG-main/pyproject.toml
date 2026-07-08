@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kotobase-ng"
+version = "0.1.0"
+description = "A single learner's Japanese acquisition knowledge graph, grounded against real curricula."
+requires-python = ">=3.11"
+dependencies = [
+    "psycopg2-binary",
+    "fastapi",
+    "uvicorn",
+    "jinja2",
+    "python-multipart",
+    "anthropic",
+    "fsrs",
+    "sudachipy",
+    "sudachidict-core",
+    "itsdangerous",
+    "alembic",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "alembic", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["core*", "app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

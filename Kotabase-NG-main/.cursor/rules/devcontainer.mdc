@@ -1,0 +1,16 @@
+---
+description: Dev Container is the default development environment
+alwaysApply: true
+---
+
+# Dev Container (default)
+
+Develop inside `.devcontainer/` — not bare-metal Postgres or host venv.
+
+- Postgres: `db` service (`KOTOBASE_DB_HOST=db`)
+- Setup: `scripts/dev-setup.sh`; wait: `scripts/db-wait.sh`
+- Add system deps: `.devcontainer/Dockerfile`
+- Add services/ports: `docker-compose.yml` + document in `docs/DEVCONTAINER.md`
+- Verification uses `psql -h db` and in-container `python3`
+
+Rebuild container after Dockerfile or compose changes.

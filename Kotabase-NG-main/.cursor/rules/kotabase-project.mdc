@@ -1,0 +1,30 @@
+---
+description: Kotobase project context, layout, and architecture boundaries
+alwaysApply: true
+---
+
+# Kotobase
+
+Single-learner Japanese **knowledge graph** on Postgres + Python **domain API**.
+
+**Authority:** `docs/HLD.md`, `docs/GLOSSARY.md`, `docs/DEVCONTAINER.md`, `NEXT_STEPS.md`, `AGENTS.md`.
+
+## Layout
+
+- `.devcontainer/` + `docker-compose.yml` — default dev environment
+- `core/` — domain API; sole database access layer
+- `sql/` — schema, verification queries, seed snapshot
+- `seed/` — fetch + idempotent ingest
+- `docs/` — architecture, glossary, findings, dev container guide
+
+## Hard boundaries
+
+- Learning clients call `core/` only — no direct SQL in SRS/GUI/immersion code
+- `log_review` is the sole FSRS writer
+- Advisor uses `propose()` only; graph mutations happen in `decide_proposal(approved=True)`
+- Prerequisite `reason`: `component` (strict AND), `sequence` (threshold gate), `llm_proposed` (inert)
+
+## Scope discipline
+
+One milestone at a time per `NEXT_STEPS.md` acceptance criteria.
+No event sourcing, hexagonal ports, or multi-tenant patterns.

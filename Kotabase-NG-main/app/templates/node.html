@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ node.label }} — Kotabase{% endblock %}
+{% block content %}
+<article class="node-detail">
+  <p class="card-type">{{ node.type }}</p>
+  <h1 class="jp">{{ node.label }}</h1>
+  {% if node.reading %}
+  <p class="card-reading jp">{{ node.reading }}</p>
+  {% endif %}
+  <p class="card-meaning">{{ node.meaning }}</p>
+
+  {% if node.tags %}
+  <h2>Curriculum tags</h2>
+  <ul class="tag-list">
+    {% for tag in node.tags %}
+    <li>{{ tag.track }}:{{ tag.tier }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if node.prereqs %}
+  <h2>Prerequisites</h2>
+  <ul class="tag-list">
+    {% for p in node.prereqs %}
+    <li>{{ p.requires_node_id }} ({{ p.reason }})</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <a class="btn btn-secondary" href="/frontier">← Frontier</a>
+</article>
+{% endblock %}

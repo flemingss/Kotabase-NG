@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Kotabase — Home{% endblock %}
+{% block content %}
+<h1>今日の学習</h1>
+<p class="lede">Knowledge graph review — due items, unlockable frontier, grade progress.</p>
+
+<div class="stat-row">
+  <div class="stat-card stat-due">
+    <span class="stat-value">{{ due_count }}</span>
+    <span class="stat-label">Due now</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-value">{{ frontier_count }}+</span>
+    <span class="stat-label">Unlockable</span>
+  </div>
+</div>
+
+<div class="actions">
+  <a class="btn btn-primary" href="/review">Start review</a>
+  {% if due_count == 0 %}
+  <a class="btn btn-secondary" href="/review?new=1">Introduce new cards</a>
+  {% endif %}
+  <a class="btn btn-secondary" href="/frontier">Browse frontier</a>
+  <a class="btn btn-secondary" href="/immersion">Immersion ingest</a>
+  <a class="btn btn-secondary" href="/roleplay">Role-play</a>
+  <a class="btn btn-secondary" href="/advisor">Advisor</a>
+</div>
+
+<section class="summary-section">
+  <h2>Kyōiku progress</h2>
+  <ul class="legend">
+    <li><span class="swatch mastered"></span> Mastered {{ summary.mastered }}</li>
+    <li><span class="swatch learning"></span> Learning {{ summary.learning }}</li>
+    <li><span class="swatch unlockable"></span> Unlockable {{ summary.unlockable }}</li>
+    <li><span class="swatch locked"></span> Locked {{ summary.locked }}</li>
+  </ul>
+</section>
+{% endblock %}

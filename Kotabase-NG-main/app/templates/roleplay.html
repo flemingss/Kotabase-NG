@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Role-play — Kotabase{% endblock %}
+{% block main_class %}container-wide{% endblock %}
+{% block content %}
+<h1>Role-play</h1>
+<p class="lede">Conversation grounded on your frontier and weak nodes. Production reviews update FSRS.</p>
+
+<div class="roleplay-layout">
+  <aside class="grounding-panel">
+    <h2>Targets</h2>
+    <h3>Frontier</h3>
+    <ul class="target-list">
+      {% for n in grounding.frontier %}
+      <li>
+        <span class="jp">{{ n.label }}</span>
+        <form class="inline-rate" hx-post="/roleplay/rate" hx-target="#roleplay-chat" hx-swap="innerHTML">
+          <input type="hidden" name="node_id" value="{{ n.id }}">
+          <button type="submit" name="outcome" value="good" class="btn-tiny" title="Log production: good">✓</button>
+          <button type="submit" name="outcome" value="again" class="btn-tiny" title="Log production: again">✗</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if grounding.weak %}
+    <h3>Weak</h3>
+    <ul class="target-list">
+      {% for n in grounding.weak %}
+      <li><span class="jp">{{ n.label }}</span> <span class="muted">{{ (n.lapse_rate * 100) | int }}%</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </aside>
+
+  <section class="chat-panel">
+    <form hx-post="/roleplay/start" hx-target="#roleplay-chat" hx-swap="innerHTML">
+      <button type="submit" class="btn btn-secondary">New conversation</button>
+    </form>
+    <div id="roleplay-chat">
+      {% include "partials/roleplay_chat.html" %}
+    </div>
+  </section>
+</div>
+{% endblock %}

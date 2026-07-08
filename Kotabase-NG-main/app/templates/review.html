@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Review — Kotabase{% endblock %}
+{% block content %}
+<h1>Review</h1>
+{% if introduce_new %}
+<p class="lede">Introducing new cards from the frontier — nothing due right now.</p>
+{% else %}
+<p class="lede">Rate each card: again, hard, good, or easy.</p>
+{% endif %}
+
+<div id="review-slot">
+  {% include "partials/review_card.html" %}
+</div>
+{% endblock %}

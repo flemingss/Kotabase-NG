@@ -1,0 +1,21 @@
+{% if rate_notice %}
+<p class="review-feedback">{{ rate_notice }}</p>
+{% endif %}
+
+<div class="chat-log">
+  {% for msg in messages %}
+  <div class="chat-bubble chat-{{ msg.role }}">
+    <span class="chat-role">{{ 'You' if msg.role == 'user' else 'Partner' }}</span>
+    <p class="jp">{{ msg.content }}</p>
+  </div>
+  {% else %}
+  <p class="muted">Click "New conversation" to start.</p>
+  {% endfor %}
+</div>
+
+{% if messages %}
+<form class="chat-input" hx-post="/roleplay/message" hx-target="#roleplay-chat" hx-swap="innerHTML">
+  <input type="text" name="message" placeholder="日本語で返信…" required autocomplete="off">
+  <button type="submit" class="btn btn-primary">Send</button>
+</form>
+{% endif %}

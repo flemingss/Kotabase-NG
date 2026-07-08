@@ -1,0 +1,49 @@
+# Kotabase local development stack.
+# Primary workflow: open the repo in the Dev Container (.devcontainer/).
+# Adapt services here as milestones add requirements (web UI, workers, etc.).
+
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${KOTOBASE_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${KOTOBASE_DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${KOTOBASE_DB_NAME:-kotobase}
+    volumes:
+      - kotobase_pg_data:/var/lib/postgresql/data
+      - ./sql/kotobase_seed.dump:/seed/kotobase_seed.dump:ro
+      - ./docker/db-init/01-restore-seed.sh:/docker-entrypoint-initdb.d/01-restore-seed.sh:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${KOTOBASE_DB_USER:-postgres} -d ${KOTOBASE_DB_NAME:-kotobase}",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+      start_period: 5s
+
+  dev:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - .:/workspace:cached
+    working_dir: /workspace
+    environment:
+      KOTOBASE_DB_HOST: db
+      KOTOBASE_DB_NAME: ${KOTOBASE_DB_NAME:-kotobase}
+      KOTOBASE_DB_USER: ${KOTOBASE_DB_USER:-postgres}
+      KOTOBASE_DB_PASSWORD: ${KOTOBASE_DB_PASSWORD:-postgres}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sleep infinity
+
+volumes:
+  kotobase_pg_data:

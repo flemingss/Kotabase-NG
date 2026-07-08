@@ -1,0 +1,43 @@
+{
+  "name": "Kotabase",
+  "dockerComposeFile": ["../docker-compose.yml"],
+  "service": "dev",
+  "workspaceFolder": "/workspace",
+  "remoteEnv": {
+    "KOTOBASE_DB_HOST": "db",
+    "KOTOBASE_DB_NAME": "kotobase",
+    "KOTOBASE_DB_USER": "postgres",
+    "KOTOBASE_DB_PASSWORD": "postgres",
+    "GITLAB_TOKEN": "${localEnv:GITLAB_TOKEN}",
+    "GITLAB_PROJECT": "apexflare/Kotabase-NG"
+  },
+  "postCreateCommand": "bash scripts/dev-setup.sh",
+  "postStartCommand": "bash scripts/db-wait.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.debugpy",
+        "charliermarsh.ruff"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff",
+          "editor.formatOnSave": true
+        }
+      }
+    }
+  },
+  "forwardPorts": [5432, 8000],
+  "portsAttributes": {
+    "5432": {
+      "label": "Postgres (db)",
+      "onAutoForward": "silent"
+    },
+    "8000": {
+      "label": "Kotabase web UI",
+      "onAutoForward": "notify"
+    }
+  }
+}
