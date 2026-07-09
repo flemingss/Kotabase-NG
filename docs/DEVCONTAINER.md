@@ -44,6 +44,7 @@ Postgres runs in the `db` service — not on host bare metal.
 | `scripts/dev-web.sh` | Start FastAPI web UI with reload on port 8000 |
 | `scripts/db-wait.sh` | Wait for Postgres readiness |
 | `scripts/db-ensure-seed.sh` | Restore seed if graph is empty |
+| `scripts/git-setup.sh` | Configure `gh auth setup-git` on container start |
 | `.env.example` | Optional overrides (copy to `.env`) |
 
 ## Day-to-day commands
@@ -158,6 +159,23 @@ bash scripts/db-ensure-seed.sh   # only if nodes table is empty
 
 Copy `.env.example` → `.env` to override. Used by `core/db.py` and `seed/ingest.py`.
 
+## Git push from the container
+
+The dev container does **not** inherit your Mac's GitHub login. GitHub CLI (`gh`)
+is installed via the devcontainer feature; `scripts/git-setup.sh` runs on container
+start and calls `gh auth setup-git` when you are already logged in.
+
+**One-time setup** (inside the dev container, after rebuild):
+
+```sh
+gh auth login
+bash scripts/git-setup.sh
+git push origin main
+```
+
+Rebuild the container after pulling changes to `.devcontainer/devcontainer.json`
+that add the `github-cli` feature.
+
 ## Bare-metal fallback
 
 Only if Docker is unavailable:
@@ -182,3 +200,4 @@ Container-first is the supported path; bare-metal is documented for recovery onl
 | Port 5432 conflict on host | Remove `forwardPorts` from devcontainer.json or stop host Postgres |
 | Port 8000 in use | Set `KOTOBASE_HTTP_PORT` in `.env` and rebuild container |
 | Web UI 404 or won't load | Confirm `bash scripts/dev-web.sh` is running; check forwarded port 8000 |
+| `git push` asks for password | Run `gh auth login` then `bash scripts/git-setup.sh` |

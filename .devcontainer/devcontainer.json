@@ -12,7 +12,10 @@
   },
   "postAttachCommand": "echo 'Kotabase ready. Start the web UI: bash scripts/dev-web.sh  (or Run Task → Kotabase: Start Web UI)'",
   "postCreateCommand": "bash scripts/dev-setup.sh",
-  "postStartCommand": "bash scripts/db-wait.sh",
+  "postStartCommand": "bash scripts/db-wait.sh && bash scripts/git-setup.sh",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
   "customizations": {
     "vscode": {
       "extensions": [
