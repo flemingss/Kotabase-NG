@@ -26,11 +26,19 @@ def test_grade_production_wrong(sample_vocab):
     assert result["outcome"] == "again"
 
 
-def test_grade_production_reading_only(sample_vocab):
-    reading = (sample_vocab.get("reading") or "").split(";")[0].strip()
-    if not reading or reading == sample_vocab["label"]:
-        pytest.skip("no distinct reading to test")
-    result = grade_production(sample_vocab["id"], reading)
+def test_grade_production_reading_only():
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT n.id, n.label, n.reading FROM nodes n
+            WHERE n.type = 'vocab' AND n.label = '今日' AND n.reading LIKE '%きょう%'
+            LIMIT 1
+            """
+        )
+        row = cur.fetchone()
+    assert row is not None
+    log_review(row["id"], "good")
+    result = grade_production(row["id"], "きょう")
     assert result["correct"] is False
     assert result["outcome"] == "hard"
     assert result["note"]

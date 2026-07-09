@@ -235,6 +235,22 @@ h1 {
 .card-prompt:not(.jp) {
   font-size: 1.5rem;
   font-weight: 500;
+  line-height: 1.4;
+  color: var(--ai-iro);
+  margin: 0 0 1.5rem;
+}
+
+.answer-form .btn-primary {
+  min-width: 6rem;
+}
+
+.review-feedback p {
+  margin: 0.25rem 0;
+}
+
+.review-feedback em {
+  color: var(--stone);
+  font-size: 0.95rem;
 }
 
 .empty-state {

@@ -201,3 +201,11 @@ Engineering milestones M1–M8 are complete. Start **HLD §9 check 3**:
 4. **Production** (optional) — `docker compose -f docker-compose.prod.yml up --build` when check 3 is on track.
 
 Refresh the seed snapshot after intentional graph changes: `bash scripts/pg-dump-seed.sh`.
+
+---
+
+## Pre-clock hardening ✅
+
+See [`docs/TURNOVER.md`](docs/TURNOVER.md). Critical fix: frozen `001_initial_schema.py`
++ `scripts/fresh-migration-drill.sh` for empty-DB migrations. Deploy drills and
+M8 regression tests green — ready for HLD §9 check 3.

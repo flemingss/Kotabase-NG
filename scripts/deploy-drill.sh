@@ -8,6 +8,10 @@ echo "=== Migration drill ==="
 bash scripts/migration-drill.sh
 
 echo ""
+echo "=== Fresh migration drill (empty DB) ==="
+bash scripts/fresh-migration-drill.sh
+
+echo ""
 echo "=== Backup/restore drill ==="
 bash scripts/backup-restore-drill.sh
 

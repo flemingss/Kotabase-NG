@@ -83,3 +83,33 @@ def test_production_answer_via_htmx():
         row = cur.fetchone()
     assert row["retrieval_mode"] == "production"
     assert row["outcome"] == "good"
+
+
+def test_review_recognition_mode_for_frontier_intro():
+    resp = client.get("/review?new=1")
+    assert resp.status_code == 200
+    assert "first look" in resp.text
+    assert "Reveal meaning" in resp.text
+    assert "answer-input" not in resp.text
+
+
+def test_review_production_mode_for_due_card():
+    card = get_frontier(1)[0]
+    log_review(card["id"], "good")
+    due_at = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE learner_state
+            SET fsrs = jsonb_set(COALESCE(fsrs, '{}'::jsonb), '{due_at}', %s::jsonb)
+            WHERE node_id = %s
+            """,
+            (f'"{due_at}"', card["id"]),
+        )
+        conn.commit()
+
+    resp = client.get("/review")
+    assert resp.status_code == 200
+    assert "typed answer" in resp.text
+    assert "answer-input" in resp.text
+    assert "Reveal meaning" not in resp.text

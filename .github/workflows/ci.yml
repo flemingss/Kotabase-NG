@@ -51,6 +51,7 @@ jobs:
       - run: bash scripts/ingest-post-seed.sh
       - run: pytest -v
       - run: bash scripts/migration-drill.sh
+      - run: bash scripts/fresh-migration-drill.sh
 
   build:
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
