@@ -174,3 +174,29 @@ See `.cursor/rules/github-actions.mdc` when editing workflow files.
 - Add SQLite, SPA frameworks, or microservices without explicit request.
 - Expand scope beyond the active milestone's acceptance criteria.
 - Use informal names ("brain", "function surface") where `docs/GLOSSARY.md` defines standard terms.
+
+## Cursor Cloud specific instructions
+
+This VM runs the stack **bare-metal** (no Dev Container / Docker — Docker is not
+installed here). PostgreSQL 16 is installed as a system package and the `kotobase`
+database is already seeded on the persistent snapshot; the Python environment is a
+venv at `/workspace/.venv`. The startup update script only refreshes Python deps
+(`pip install -e ".[dev]"` into `.venv`) — it does **not** start Postgres or seed data.
+
+- **Start Postgres first** (it does not auto-start on boot):
+  `sudo pg_ctlcluster 16 main start` (idempotent — an "already running" error is fine).
+- **DB connects on `localhost`, not `db`.** `core/db.py` already defaults
+  `KOTOBASE_DB_HOST` to `localhost`, so plain `python3`/`pytest` usage needs no
+  override. But the `scripts/*.sh` helpers (`db-wait`, `db-ensure-seed`, `dev-web`)
+  and `psql` default to host `db`; export these before using them:
+  `export KOTOBASE_DB_HOST=localhost KOTOBASE_DB_NAME=kotobase KOTOBASE_DB_USER=postgres KOTOBASE_DB_PASSWORD=postgres`
+  (password is `postgres`).
+- **Use the venv** for every Python/tooling command: `source /workspace/.venv/bin/activate`
+  or prefix with `/workspace/.venv/bin/` (e.g. `/workspace/.venv/bin/pytest`).
+- **Run the web UI:** `/workspace/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload`
+  → http://localhost:8000. `scripts/dev-web.sh` also works once the env vars above are exported.
+- **Lint / test** (see AGENTS.md §"Verify" and CI for the canonical commands): run
+  `ruff check ...` and `pytest` from the venv; `pytest` needs Postgres running and seeded.
+- **If the graph is empty** (e.g. a wiped DB): `bash scripts/db-ensure-seed.sh` then
+  `bash scripts/ingest-post-seed.sh` (requires the env vars above and `.venv/bin` on PATH).
+  Normally the snapshot is already seeded (~10,524 nodes), so this is not needed.
