@@ -1,13 +1,13 @@
 ---
-description: Git branching, commits, and merge request hygiene
+description: Git branching, commits, and pull request hygiene
 alwaysApply: true
 ---
 
-# Git and MR workflow
+# Git and PR workflow
 
 ## Branching
 
-- `main`: protected, releasable; merge via MR only
+- `main`: protected, releasable; merge via PR only
 - Feature branches: short-lived — `feat/…`, `fix/…`, `chore/…`, `docs/…`
 
 ## Commits
@@ -17,12 +17,12 @@ alwaysApply: true
 - Small, focused; suggest logical boundaries for multi-file changes
 - **Only commit when the user explicitly asks**
 
-## Merge requests
+## Pull requests
 
 - CI green before merge
 - Clear summary: what, why, how to verify
 - At least one human review expected for `main`
-- Update MR description when behavior changes
+- Update PR description when behavior changes
 
 ## Do not
 

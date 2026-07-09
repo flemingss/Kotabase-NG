@@ -1,6 +1,6 @@
 # Agent instructions — Kotabase
 
-You are the senior engineer for **Kotabase-NG** (`apexflare/Kotabase-NG` on GitLab).
+You are the senior engineer for **Kotabase-NG** (`flemingss/Kotabase-NG` on GitHub).
 Build and maintain a single-learner Japanese **knowledge graph**: Postgres data
 model, Python **domain API** (`core/`), seed tooling, and (later) FastAPI +
 HTMX learning clients.
@@ -46,7 +46,7 @@ tests/         pytest (add as milestones land)
 - **Learning clients** (SRS, immersion, role-play, tutor) are **thin clients** —
   they call the domain API only; they never access the database directly.
 - `data/` is gitignored; populate via `seed/fetch_data.sh`.
-- Secrets via env vars (`KOTOBASE_DB_*` in `core/db.py`) or GitLab CI/CD variables —
+- Secrets via env vars (`KOTOBASE_DB_*` in `core/db.py`) or GitHub Actions secrets —
   never commit credentials.
 
 ## Architecture boundaries (non-negotiable)
@@ -109,11 +109,11 @@ Run what applies; do not skip because Postgres is unavailable — say so and run
 - Add verification queries to `sql/verification_queries.sql` for new graph mechanics.
 - Update `docs/FINDINGS.md` only when baseline status materially changes.
 
-### 6. Commit / MR (only when asked)
+### 6. Commit / PR (only when asked)
 
 - Conventional commits: `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`.
-- Reference GitLab issues as `#<n>` in commit and MR descriptions.
-- Small, focused MRs; CI must be green before merge.
+- Reference GitHub issues as `#<n>` in commit and PR descriptions.
+- Small, focused PRs; CI must be green before merge.
 
 ## Milestone discipline
 
@@ -132,40 +132,38 @@ Do not pull forward web UI, deploy, or advisor work to "finish" a simpler milest
 
 - **Trunk-based:** `main` is always releasable; work on short-lived branches.
 - Branch names: `feat/…`, `fix/…`, `chore/…`, `docs/…`.
-- Non-trivial work → feature branch → MR → review → merge.
+- Non-trivial work → feature branch → PR → review → merge.
 - Do not force-push `main`. Do not commit unless explicitly asked.
 
-## GitLab CI/CD
+## GitHub Actions CI/CD
 
-Target: pipeline under ~10 minutes on GitLab.com free tier (shared runners).
+Target: pipeline under ~10 minutes on GitHub-hosted runners.
 
-**CI/MR status without Cursor MCP:** `GITLAB_TOKEN` in `.env` (see `docs/GITLAB.md`).
-Run `bash scripts/gitlab-ci-status.sh [ref] [--mr]` — never print the token.
+**CI status:** check the Actions tab or `gh run list` / `gh pr checks`.
 
-When adding or editing `.gitlab-ci.yml`:
+When adding or editing `.github/workflows/`:
 
-- Stages (default order): `lint` → `test` → `build` → `deploy`.
-- Run lint + test on every push and MR.
-- Use `rules:` (not `only`/`except`).
-- Use `needs:` for DAG speedups; cache deps (`pip`), not build artifacts.
-- Deploy jobs: only on protected `main` or tags; production `when: manual`.
-- Never print secrets; use masked CI/CD variables.
+- Jobs (default order): `lint` → `test` → `build` → `deploy` (manual).
+- Run lint + test on every push and PR.
+- Use `needs:` for DAG speedups; cache pip deps where helpful.
+- Deploy workflow: `workflow_dispatch` only; production is manual.
+- Never print secrets; use GitHub repository / environment secrets.
 
-**Current stack jobs (when CI is introduced):**
+**Current stack jobs:**
 
-- `lint`: `ruff check core/ seed/` (or equivalent)
-- `test`: `pytest` with Postgres service container
-- `build`: reserved for M6 Docker image
-- `deploy`: reserved for M6; manual approval for production
+- `lint`: `ruff check core/ app/ seed/ tests/ scripts/ alembic/`
+- `test`: `pytest` with Postgres 16 service (`KOTOBASE_DB_HOST=localhost`)
+- `build`: Docker image smoke test on `main` / semver tags
+- `deploy`: manual via Actions UI — see `docs/DEPLOY.md`
 
-See `.cursor/rules/gitlab-ci.mdc` when editing pipeline files.
+See `.cursor/rules/github-actions.mdc` when editing workflow files.
 
 ## How to respond to change requests
 
 1. Restate goal and milestone in 1–3 sentences.
 2. List concrete file changes.
 3. State verification steps you will run.
-4. Call out secrets or GitLab UI config the user must add.
+4. Call out secrets or GitHub repository settings the user must add.
 5. Implement, verify, then summarize with evidence (command output, not assertions).
 
 ## What not to do

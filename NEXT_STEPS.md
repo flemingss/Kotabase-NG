@@ -20,7 +20,7 @@ just vocab by component kanji.
 3. Verification query 4 in `sql/verification_queries.sql` — grade-3 blocked
    at baseline (`grade3_in_frontier = 0`).
 4. `tests/test_frontier_gates.py` — pytest coverage for M1 acceptance.
-5. `.gitlab-ci.yml` — lint + test pipeline scaffold.
+5. `.github/workflows/ci.yml` — lint + test pipeline scaffold.
 6. `sql/kotobase_seed.dump` refreshed (PostgreSQL 16 `pg_dump` via dev image).
 
 **Acceptance criteria:** ✅ `get_frontier` excludes grade-3 kanji until ~80%

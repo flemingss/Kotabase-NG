@@ -45,8 +45,6 @@ Postgres runs in the `db` service — not on host bare metal.
 | `scripts/db-ensure-seed.sh` | Restore seed if graph is empty |
 | `.env.example` | Optional overrides (copy to `.env`) |
 
-**GitLab CI / MR (no MCP):** set `GITLAB_TOKEN` in `.env` — see [`docs/GITLAB.md`](../docs/GITLAB.md). Verify with `bash scripts/gitlab-ci-status.sh --mr`.
-
 ## Day-to-day commands
 
 Run inside the dev container terminal:
@@ -104,7 +102,7 @@ Update the **same files** — do not fork a second compose stack.
 | System package (e.g. SudachiPy dict) | `.devcontainer/Dockerfile` `apt-get` / `RUN` steps |
 | Web UI (FastAPI) | Add `app` service or `postStartCommand` to run `uvicorn` |
 | Extra port (HTTP) | `devcontainer.json` `forwardPorts` + compose `ports` |
-| CI parity | Mirror Postgres service + env vars in `.gitlab-ci.yml` |
+| CI parity | Mirror Postgres service + env vars in `.github/workflows/ci.yml` |
 | Production deploy (M6) | Separate multi-stage `Dockerfile`; keep dev image simple |
 
 **Principle:** dev container stays boring and fast; production hardening is M6.

@@ -64,7 +64,7 @@ Revisions:
 2. Deploy `docker-compose.prod.yml` or equivalent orchestration with persistent volume for `kotobase_pg_data`
 3. Set secrets via environment (never commit `.env`)
 4. Run `bash scripts/deploy-drill.sh` on the target namespace before promoting to always-on
-5. GitLab CI `deploy` job is **manual** on `main` / version tags
+5. GitHub Actions **Deploy** workflow is **manual** (`workflow_dispatch`) on `main` / version tags
 
 ## Backup
 

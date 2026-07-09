@@ -1,6 +1,6 @@
 # M0 baseline findings
 
-**Source:** initial archive (extracted 2026-07-08, removed from repo)  
+**Source:** migrated from GitLab (`apexflare/Kotabase-NG`) to GitHub (`flemingss/Kotabase-NG`), 2026-07-09  
 **Status:** M1–M6 complete — domain API, learning clients, CI, and production
 image in place; entering real-usage validation (HLD §9 check 3).
 
@@ -57,8 +57,8 @@ All nodes start with `learner_state.status = 'unknown'`.
 | `run_advisor` | `core/advisor.py` | On-demand LLM proposals (M5) |
 | Synthetic gate nodes | `seed/ingest.py` | Done (M1) |
 | Web UI (FastAPI + HTMX) | `app/` | Due review + frontier browser (M3) |
-| GitLab CI | `.gitlab-ci.yml` | Lint + test + Docker build; deploy manual on `main` |
-| GitLab agent helpers | `docs/GITLAB.md`, `scripts/gitlab-*.sh` | CI/MR status via `GITLAB_TOKEN` in `.env` |
+| GitHub Actions CI | `.github/workflows/ci.yml` | Lint + test + Docker build on `main`/tags |
+| Deploy workflow | `.github/workflows/deploy.yml` | Manual deploy via `workflow_dispatch` |
 | Production deploy | `Dockerfile`, `docker-compose.prod.yml` | App + Postgres (M6) |
 | Alembic | `alembic/` | Schema migrations |
 | pytest | `tests/` | 33 tests (M1–M5 clients + advisor) |

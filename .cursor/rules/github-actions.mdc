@@ -1,0 +1,38 @@
+---
+description: GitHub Actions CI/CD conventions for Kotabase-NG
+globs: .github/workflows/**
+alwaysApply: false
+---
+
+# GitHub Actions CI/CD
+
+Target pipeline under ~10 minutes on GitHub-hosted runners.
+
+## Structure
+
+Workflows in `.github/workflows/`:
+
+| Workflow | Trigger | Jobs |
+|----------|---------|------|
+| `ci.yml` | push to `main`, PRs, version tags | lint → test → build (main/tags only) |
+| `deploy.yml` | `workflow_dispatch` (manual) | deploy reminder |
+
+## Job rules
+
+| Job | When | Kotabase stack |
+|-----|------|----------------|
+| lint | every push / PR | `ruff check core/ app/ seed/ tests/ scripts/ alembic/` |
+| test | every push / PR | `pytest` + Postgres 16 service (`KOTOBASE_DB_HOST=localhost`) |
+| build | `main` or `v*.*.*` tags | Docker image smoke test |
+| deploy | manual via Actions UI | Apex Flare — see `docs/DEPLOY.md` |
+
+## Security
+
+- Secrets in GitHub repository / environment secrets only
+- Never echo tokens in job logs
+- Deploy from protected `main` or semver tags (`v*.*.*`) only
+
+## CI parity with Dev Container
+
+Mirror Postgres service + env vars from `docker-compose.yml` in the test job.
+Use `sudo bash scripts/install-pg-client-16.sh` on `ubuntu-latest` for pg_restore.
