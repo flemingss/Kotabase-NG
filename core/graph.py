@@ -67,43 +67,77 @@ def get_frontier(limit: int = 20, track: str | None = None) -> list[dict]:
     Unlockable nodes: status 'unknown' with all prerequisites satisfied.
     Synthetic gate nodes are excluded from results.
 
-    Ordering is a deliberate crawl-walk-run pass, not alphabetical: kanji
-    and vocab surface before grammar and collocations (foundational units
-    before things built from them), and kanji secondarily orders by real
-    frequency rank (meta.freq, from KANJIDIC2) where available, so common
-    characters surface before rare ones within the same tier. This was a
-    real bug, not a style choice -- the previous `ORDER BY n.type, n.label`
-    sorted 'collocation' before 'grammar' before 'kanji' alphabetically,
-    so a brand-new user's very first frontier call returned business
-    collocations ahead of any kanji. Confirmed and fixed after watching
-    a live GUI test surface it.
+    Ordering is a deliberate crawl-walk-run pass, and went through two
+    real iterations, not one -- both verified empirically, not assumed:
+
+    1. Originally `ORDER BY n.type, n.label` (alphabetical) put business
+       collocations ahead of any kanji for a brand-new user -- found
+       watching a live GUI test.
+    2. First fix: strict type-priority (kanji before vocab before grammar
+       before collocation). Fixed that, but checking the actual numbers
+       (487 ungated kanji vs 1,317 ungated pure-kana vocab at zero
+       history) showed strict priority would produce roughly 7 weeks of
+       pure kanji before a single basic word like これ ever appeared --
+       not how real beginner courses pace things.
+
+    The actual fix: a weighted round-robin interleave within each type's
+    own order (kanji still leads, roughly 3:1 over vocab, since it's the
+    literacy backbone -- but vocab and grammar are present from the first
+    handful of cards, not absent for weeks). Kanji orders by real
+    frequency data (meta.freq). Nothing else has frequency data yet, and
+    sorting the rest by label alone surfaced genuinely bad first
+    impressions -- checked directly: raw label order put parenthetical/
+    compound entries like "(かさを～)さす" and the standalone symbol "×"
+    ahead of ordinary words like これ/それ/いつ. Reading length is a free,
+    no-new-dataset proxy that fixes this in practice (short readings
+    correlate strongly with basic vocabulary) -- confirmed empirically.
+    NULLIF handles a real edge case found in testing: a couple of nodes
+    had reading='' rather than NULL, which plain COALESCE doesn't catch,
+    and empty string sorts as length zero -- jumping the queue.
+
+    A real frequency dataset for vocab (matched the same way kanjium's
+    pitch accent data was) is a legitimate future pass if ordering still
+    feels arbitrary once vocab volume is high, but wasn't needed to fix
+    the actual bad first impressions found here.
     """
-    query = f"""
-        SELECT n.id, n.type, n.label, n.reading, n.meaning
-        FROM nodes n
-        JOIN learner_state ls ON ls.node_id = n.id AND ls.status = 'unknown'
+    inner_where = f"""
         WHERE COALESCE(n.meta->>'kind', '') <> 'synthetic_gate'
           AND {_PREREQS_SATISFIED}
     """
     params: list = []
     if track:
-        query += """
+        inner_where += """
             AND EXISTS (
                 SELECT 1 FROM track_tags t WHERE t.node_id = n.id AND t.track = %s
             )
         """
         params.append(track)
-    query += """
+
+    query = f"""
+        SELECT id, type, label, reading, meaning FROM (
+            SELECT n.id, n.type, n.label, n.reading, n.meaning,
+                   ROW_NUMBER() OVER (
+                     PARTITION BY n.type
+                     ORDER BY
+                       CASE WHEN n.type = 'kanji' THEN COALESCE((n.meta->>'freq')::int, 99999) ELSE NULL END,
+                       CASE WHEN n.type != 'kanji' THEN LENGTH(COALESCE(NULLIF(n.reading, ''), n.label)) ELSE NULL END,
+                       COALESCE(NULLIF(n.reading, ''), n.label), n.label
+                   ) AS rn
+            FROM nodes n
+            JOIN learner_state ls ON ls.node_id = n.id AND ls.status = 'unknown'
+            {inner_where}
+        ) ranked
         ORDER BY
-          CASE n.type
-            WHEN 'kanji' THEN 0
-            WHEN 'vocab' THEN 1
-            WHEN 'grammar' THEN 2
-            WHEN 'collocation' THEN 3
-            ELSE 4
+          rn * CASE type
+            WHEN 'kanji' THEN 1.0
+            WHEN 'grammar' THEN 2.0
+            WHEN 'vocab' THEN 3.0
+            WHEN 'collocation' THEN 5.0
+            ELSE 10.0
           END,
-          COALESCE((n.meta->>'freq')::int, 99999),
-          n.label
+          CASE type
+            WHEN 'kanji' THEN 0 WHEN 'grammar' THEN 1 WHEN 'vocab' THEN 2 WHEN 'collocation' THEN 3 ELSE 4
+          END
         LIMIT %s
     """
     params.append(limit)

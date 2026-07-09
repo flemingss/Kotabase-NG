@@ -81,14 +81,15 @@ run of `GETTING_STARTED.md` on a machine with only Docker Desktop.
 ## Frontier sequencing fix ✅ (2026-07-09)
 
 Found via live GUI test: `ORDER BY n.type, n.label` put collocations before kanji
-for brand-new users. Fixed:
+for brand-new users. Two iterations:
 
 | Item | Status |
 |------|--------|
-| `get_frontier()` crawl-walk-run ordering (kanji → vocab → grammar → collocation) | ✅ |
-| Kanji secondary sort by `meta.freq` (KANJIDIC2) | ✅ |
-| Orphan collocations gated on `gate_grammar_n4` in `ingest_collocations.py` | ✅ |
-| Verification queries 14–15 | ✅ |
-| Seed dump refreshed | ✅ |
+| Orphan collocations gated on `gate_grammar_n4` | ✅ (first pass) |
+| Strict type-priority kanji-first ordering | ✅ superseded |
+| **Weighted interleave** — kanji leads ~3:1, vocab/grammar from card 3 | ✅ |
+| Reading-length proxy + `NULLIF` for empty-string readings | ✅ |
+| Verification queries 14–16 | ✅ |
+| Seed dump (collocation prereqs) | ✅ unchanged — data already correct |
 
 **Deferred:** vocab frequency ordering within tier (no `meta.freq` on vocab yet).

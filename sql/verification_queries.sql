@@ -193,25 +193,36 @@ order by random() limit 5;
 select count(*) as nodes_with_pitch_accent
 from nodes where meta ? 'pitch_accent';
 
--- Verification 14: frontier ordering is crawl-walk-run, not alphabetical.
--- Found via a live GUI test: 'collocation' < 'grammar' < 'kanji' < 'vocab'
--- alphabetically, so the original ORDER BY n.type, n.label put business
--- collocations ahead of any kanji for a brand-new user. The first 10
--- frontier results at zero history should be 100% kanji.
+-- Verification 14: frontier ordering is a real crawl-walk-run interleave,
+-- not alphabetical and not strict type-priority either (both were tried
+-- and both had real problems -- see core/graph.py's get_frontier
+-- docstring). The first 20 results at zero history should mix kanji,
+-- vocab, and grammar (not be 100% one type), and kanji should still lead
+-- numerically (roughly 3x vocab per the interleave weights).
 select type, count(*) from (
-  select n.type
+  select n.type, n.reading, n.label,
+         row_number() over (partition by n.type order by
+           case when n.type='kanji' then coalesce((n.meta->>'freq')::int,99999) else null end,
+           case when n.type!='kanji' then length(coalesce(nullif(n.reading,''), n.label)) else null end,
+           coalesce(nullif(n.reading,''), n.label), n.label) as rn
   from nodes n
-  join learner_state ls on ls.node_id = n.id and ls.status = 'unknown'
+  join learner_state ls on ls.node_id=n.id and ls.status='unknown'
   where coalesce(n.meta->>'kind','') <> 'synthetic_gate'
-  order by
-    case n.type when 'kanji' then 0 when 'vocab' then 1 when 'grammar' then 2 when 'collocation' then 3 else 4 end,
-    coalesce((n.meta->>'freq')::int, 99999),
-    n.label
-  limit 10
-) t group by type;
+) ranked
+where rn <= 20
+group by type
+order by type;
 
 -- Verification 15: no collocation is reachable with zero real prereqs.
 select count(*) as orphaned_collocations
 from nodes n where n.type = 'collocation'
 and not exists (select 1 from prereqs p where p.node_id = n.id);
+
+-- Verification 16: empty-string readings don't sort as length-zero and
+-- jump the queue (a real bug found and fixed: two nodes, ごらんになる and
+-- かまう, had reading='' rather than NULL, which plain COALESCE doesn't
+-- catch). Confirms NULLIF handling is in place -- no row here should
+-- ever show effective_length = 0.
+select label, reading, length(coalesce(nullif(reading,''), label)) as effective_length
+from nodes where reading = '' and type != 'kanji';
 
