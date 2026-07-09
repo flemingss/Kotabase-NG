@@ -17,6 +17,7 @@ from core import (
     get_due,
     get_frontier,
     get_node,
+    grade_production,
     list_proposals,
     log_production_review,
     log_review,
@@ -41,11 +42,15 @@ KYOIKU_TIERS = [f"grade_{n}" for n in range(1, 7)]
 def _next_card(*, introduce_new: bool = False) -> dict | None:
     due = get_due(1)
     if due:
-        return due[0]
+        card = due[0]
+        card["mode"] = "production"
+        return card
     if introduce_new:
         frontier = get_frontier(1)
         if frontier:
-            return frontier[0]
+            card = frontier[0]
+            card["mode"] = "recognition"
+            return card
     return None
 
 
@@ -118,6 +123,32 @@ async def rate_card(
         "partials/review_result.html",
         {
             "outcome": outcome,
+            "due_in": _format_due(result["fsrs"]["due_at"]),
+            "next_card": next_card,
+            "introduce_new": new,
+        },
+    )
+
+
+@app.post("/review/{node_id}/answer", response_class=HTMLResponse)
+async def answer_card(
+    request: Request,
+    node_id: str,
+    answer: str = Form(...),
+    new: bool = Form(False),
+):
+    result = grade_production(node_id, answer)
+    next_card = _next_card(introduce_new=new)
+    return templates.TemplateResponse(
+        request,
+        "partials/review_result.html",
+        {
+            "outcome": result["outcome"],
+            "correct": result["correct"],
+            "expected": result["expected"],
+            "expected_reading": result["expected_reading"],
+            "note": result["note"],
+            "submitted": answer,
             "due_in": _format_due(result["fsrs"]["due_at"]),
             "next_card": next_card,
             "introduce_new": new,

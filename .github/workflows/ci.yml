@@ -47,7 +47,8 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: bash scripts/db-wait.sh
       - run: bash scripts/db-ensure-seed.sh
-      - run: python3 -m seed.ingest_business
+      - run: alembic upgrade head
+      - run: bash scripts/ingest-post-seed.sh
       - run: pytest -v
       - run: bash scripts/migration-drill.sh
 

@@ -1,5 +1,17 @@
-<div class="review-feedback">
+<div class="review-feedback {{ 'feedback-correct' if correct is not defined or correct else 'feedback-incorrect' }}">
+  {% if correct is defined %}
+    {% if correct %}
+    <p>Correct — logged <strong>{{ outcome }}</strong>, next review in <strong>{{ due_in }}</strong></p>
+    {% else %}
+    <p>Not quite. You typed <span class="jp">{{ submitted }}</span>, expected
+       <span class="jp">{{ expected }}</span>{% if expected_reading %} ({{ expected_reading }}){% endif %}.
+       {% if note %}<br><em>{{ note }}</em>{% endif %}
+    </p>
+    <p>Logged <strong>{{ outcome }}</strong> — next review in <strong>{{ due_in }}</strong></p>
+    {% endif %}
+  {% else %}
   <p>Logged <strong>{{ outcome }}</strong> — next review in <strong>{{ due_in }}</strong></p>
+  {% endif %}
 </div>
 {% if next_card %}
 {% set card = next_card %}

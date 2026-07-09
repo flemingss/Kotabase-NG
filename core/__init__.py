@@ -3,6 +3,7 @@ from .graph import get_node, get_frontier, get_due, browse_nodes, browse_summary
 from .goal import get_goal, set_goal
 from .resolve import process_immersion_text, tokenize, lookup_node
 from .roleplay import build_grounding_context, chat_turn, log_production_review
+from .grading import grade_production
 from .reviews import log_review, log_encounter
 
 __all__ = [
@@ -22,6 +23,7 @@ __all__ = [
     "log_production_review",
     "log_review",
     "log_encounter",
+    "grade_production",
     "propose",
     "list_proposals",
     "get_proposal",

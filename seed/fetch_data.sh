@@ -8,5 +8,6 @@ curl -sL -o kanji.json https://raw.githubusercontent.com/davidluzgouveia/kanji-d
 for n in n1 n2 n3 n4 n5; do
   curl -sL -o "$n.csv" "https://raw.githubusercontent.com/elzup/jlpt-word-list/master/src/$n.csv"
 done
+curl -sL -o accents.txt https://raw.githubusercontent.com/mifunetoshiro/kanjium/master/accents.txt
 
-echo "Fetched kanji.json ($(du -h kanji.json | cut -f1)) and 5 JLPT vocab lists."
+echo "Fetched kanji.json ($(du -h kanji.json | cut -f1)), 5 JLPT vocab lists, and accents.txt ($(du -h accents.txt | cut -f1))."

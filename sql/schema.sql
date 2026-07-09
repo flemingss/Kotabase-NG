@@ -58,6 +58,18 @@ CREATE TABLE encounters (
     context  TEXT   -- short source note, e.g. episode/scene id
 );
 
+-- Example sentences: vocab-in-context and grammar cloze source (M8, see docs/HLD.md §15).
+CREATE TABLE examples (
+    id               BIGSERIAL PRIMARY KEY,
+    node_id          TEXT NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,
+    sentence_ja      TEXT NOT NULL,
+    sentence_reading TEXT,
+    sentence_en      TEXT NOT NULL,
+    cloze_template   TEXT,
+    source           TEXT NOT NULL DEFAULT 'hand_curated'
+);
+CREATE INDEX idx_examples_node ON examples(node_id);
+
 CREATE TABLE goal (
     id        INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),  -- single-row settings table
     profile   JSONB NOT NULL DEFAULT '{}'::jsonb,

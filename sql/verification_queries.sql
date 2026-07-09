@@ -155,3 +155,41 @@ select
   (select count(*) from nodes where meta->>'kind' = 'synthetic_gate'
    and meta->>'source_track' = 'bjt') as bjt_tier_gates;
 
+-- Verification 10: examples table — grammar/collocation nodes have real
+-- cloze-ready example sentences, not placeholders.
+select n.type, n.label, e.sentence_ja, e.cloze_template
+from examples e join nodes n on n.id = e.node_id
+where n.type in ('grammar', 'collocation')
+order by random() limit 5;
+
+-- Verification 11: grammar tier gating — with all learner_state at 'unknown',
+-- zero N4+ grammar points should be reachable (N5 grammar has no gate).
+select count(*) as n4plus_grammar_in_frontier
+from nodes n
+join track_tags t on t.node_id = n.id and t.track = 'jlpt' and t.tier in ('N4','N3','N2','N1')
+join learner_state ls on ls.node_id = n.id and ls.status = 'unknown'
+where n.type = 'grammar'
+  and coalesce(n.meta->>'kind', '') <> 'synthetic_gate'
+  and not exists (
+    select 1 from prereqs p join nodes gn on gn.id = p.requires_node_id
+    where p.node_id = n.id and p.reason = 'sequence' and gn.meta->>'kind' = 'synthetic_gate'
+    and (select count(*) filter (where gls.status in ('known','mastered'))::float / nullif(count(*), 0)
+         from track_tags tt join learner_state gls on gls.node_id = tt.node_id
+         where tt.track = gn.meta->>'source_track' and tt.tier = gn.meta->>'source_tier')
+        < coalesce((gn.meta->>'threshold')::float, 0.8)
+  );
+
+-- Verification 12: collocation gating — component edges to constituent vocab.
+select c.label as collocation, c.meaning,
+       array_agg(v.label order by v.label) as requires_words
+from nodes c
+join prereqs p on p.node_id = c.id and p.reason = 'component'
+join nodes v on v.id = p.requires_node_id
+where c.type = 'collocation'
+group by c.id, c.label, c.meaning
+order by random() limit 5;
+
+-- Verification 13: pitch accent coverage — real enrichment metadata.
+select count(*) as nodes_with_pitch_accent
+from nodes where meta ? 'pitch_accent';
+

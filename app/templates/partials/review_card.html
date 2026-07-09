@@ -1,6 +1,19 @@
 {% if card %}
 <article class="review-card" id="card-{{ card.id }}">
-  <p class="card-type">{{ card.type }}</p>
+  <p class="card-type">{{ card.type }} · {{ 'typed answer' if card.mode == 'production' else 'first look' }}</p>
+
+  {% if card.mode == 'production' %}
+  <p class="card-prompt">{{ card.meaning }}</p>
+  <form class="answer-form"
+        hx-post="/review/{{ card.id }}/answer"
+        hx-target="#review-slot"
+        hx-swap="innerHTML">
+    <input type="hidden" name="new" value="{{ 'true' if introduce_new else 'false' }}">
+    <input type="text" name="answer" class="answer-input jp" autocomplete="off" autofocus
+           placeholder="type the Japanese answer" required>
+    <button type="submit" class="btn btn-primary">Check</button>
+  </form>
+  {% else %}
   <p class="card-prompt jp">{{ card.label }}</p>
   {% if card.reading %}
   <p class="card-reading jp">{{ card.reading }}</p>
@@ -24,6 +37,7 @@
     <button type="submit" name="outcome" value="good" class="btn btn-good">Good</button>
     <button type="submit" name="outcome" value="easy" class="btn btn-easy">Easy</button>
   </form>
+  {% endif %}
 </article>
 {% else %}
 <div class="empty-state">

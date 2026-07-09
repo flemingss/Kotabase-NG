@@ -33,10 +33,7 @@ def test_lookup_known_vocab():
 
 
 def test_process_immersion_logs_encounters():
-    with get_conn() as conn, conn.cursor() as cur:
-        cur.execute("SELECT label FROM nodes WHERE type='vocab' LIMIT 1")
-        label = cur.fetchone()["label"]
-
+    label = "会う"
     before = _encounter_count()
     result = process_immersion_text(
         f"今日は{label}について勉強します。",

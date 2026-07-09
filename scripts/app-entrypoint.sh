@@ -27,7 +27,7 @@ alembic upgrade head
 
 echo "Ensuring seed data..."
 bash scripts/db-ensure-seed.sh
-python3 -m seed.ingest_business
+bash scripts/ingest-post-seed.sh
 
 port="${PORT:-8000}"
 echo "Starting Kotabase on :${port}..."

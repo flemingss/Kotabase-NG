@@ -168,13 +168,36 @@ CI; `pyproject.toml` includes `mcp[cli]`; seed snapshot includes business layer.
 
 ---
 
+## M8 — Grammar, collocations, pitch accent, typed production ✅
+
+**Goal:** Close gaps from learner-perspective review — grammar coverage,
+collocations, pitch accent metadata, objective typed grading for due reviews.
+
+**Done:**
+
+1. `examples` table — `alembic/versions/003_examples_table.py`, 75 cloze-ready rows.
+2. `seed/ingest_grammar.py` — 40 JLPT grammar + 5 written-register forms; 4 grammar-tier gates.
+3. `seed/ingest_collocations.py` — 30 collocations with `component` vocab edges.
+4. `seed/ingest_supplementary.py` — counters, formal numbers/dates, email conventions.
+5. `seed/enrich_pitch_accent.py` — 6,625 nodes enriched from kanjium `accents.txt`.
+6. `core/grading.py` — typed production grading; due cards = production, frontier intros = recognition.
+7. Web UI — `/review/{id}/answer` endpoint + updated review templates + feedback CSS.
+8. `sql/verification_queries.sql` — checks 10–13.
+9. `scripts/ingest-post-seed.sh` — orchestrates M7+M8 post-seed ingest.
+10. `tests/test_grading.py`, `tests/test_grammar_gates.py`, updated `test_web.py`.
+
+**Acceptance criteria:** ✅ Grading + grammar-gate tests pass; seed snapshot
+refreshed (10,524 nodes); `fetch_data.sh` includes `accents.txt`.
+
+---
+
 ## What's next — real usage
 
-Engineering milestones M1–M7 are complete. Start **HLD §9 check 3**:
+Engineering milestones M1–M8 are complete. Start **HLD §9 check 3**:
 
-1. **Daily reviews** — web UI (`bash scripts/dev-web.sh` → `/review`) or `scripts/srs_review.py`.
+1. **Daily reviews** — web UI (`bash scripts/dev-web.sh` → `/review`); due cards use typed answers.
 2. **Tutor / immersion / advisor** — connect Claude Desktop via `mcp_server/` (HLD §13).
 3. **Two-week clock** — use the system daily without a schema wipe; note friction in issues.
-4. **Production** (optional) — `docker compose -f docker-compose.prod.yml up --build` on Apex Flare when check 3 is on track (`docs/DEPLOY.md`).
+4. **Production** (optional) — `docker compose -f docker-compose.prod.yml up --build` when check 3 is on track.
 
 Refresh the seed snapshot after intentional graph changes: `bash scripts/pg-dump-seed.sh`.

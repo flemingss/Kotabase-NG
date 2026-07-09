@@ -470,3 +470,29 @@ Next real increment: hand this state to the M7 real-usage clock (§9 check
 3) with the business layer available from day one, and let `mcp_server/`
 carry tutor/role-play/advisor/immersion work instead of building further
 on the corresponding web screens.
+
+---
+
+## 15. M8: grammar, collocations, pitch accent, typed production
+
+Added after the business layer and MCP interface, closing gaps identified
+from the learner-perspective review. Same principle as everything else
+here: reuse existing mechanisms before inventing new ones, and be explicit
+about provenance where content is hand-curated versus ingested.
+
+**Grammar** — 40 JLPT grammar points (N5–N1) plus 5 written-register forms.
+Tagged `track='jlpt'` like vocab. Gating reuses M1 gate nodes:
+`gate_grammar_n4`..`n1` check combined vocab+grammar population per tier.
+Written-register forms gate on `gate_business_entry`.
+
+**Collocations** — 30 hand-curated `type='collocation'` nodes, gated via
+`component` edges to constituent vocab (same mechanism as vocab→kanji).
+
+**Pitch accent** — `meta.pitch_accent` from kanjium `accents.txt`. Metadata
+only; not a quizzable mechanic without audio (§8).
+
+**Typed production** — `core/grading.py` grades typed answers for `get_due()`
+cards; brand-new `get_frontier()` cards stay recognition/self-rated.
+
+**New table:** `examples` — cloze-ready sentences for grammar/collocations.
+Migration `003_examples_table`.

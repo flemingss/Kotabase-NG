@@ -13,7 +13,7 @@ fi
 
 bash scripts/db-wait.sh
 bash scripts/db-ensure-seed.sh
-python3 -m seed.ingest_business
+bash scripts/ingest-post-seed.sh
 bash scripts/git-setup.sh
 
 echo "Smoke test: get_frontier..."
