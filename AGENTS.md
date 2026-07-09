@@ -188,7 +188,7 @@ venv at `/workspace/.venv`. The startup update script only refreshes Python deps
 - **DB connects on `localhost`, not `db`.** `core/db.py` already defaults
   `KOTOBASE_DB_HOST` to `localhost`, so plain `python3`/`pytest` usage needs no
   override. But the `scripts/*.sh` helpers (`db-wait`, `db-ensure-seed`, `dev-web`)
-  and `psql` default to host `db`; export these before using them:
+  default `KOTOBASE_DB_HOST` to `db`; export these before using them:
   `export KOTOBASE_DB_HOST=localhost KOTOBASE_DB_NAME=kotobase KOTOBASE_DB_USER=postgres KOTOBASE_DB_PASSWORD=postgres`
   (password is `postgres`).
 - **Use the venv** for every Python/tooling command: `source /workspace/.venv/bin/activate`
