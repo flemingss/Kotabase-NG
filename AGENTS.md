@@ -198,5 +198,5 @@ venv at `/workspace/.venv`. The startup update script only refreshes Python deps
 - **Lint / test** (see AGENTS.md §"Verify" and CI for the canonical commands): run
   `ruff check ...` and `pytest` from the venv; `pytest` needs Postgres running and seeded.
 - **If the graph is empty** (e.g. a wiped DB): `bash scripts/db-ensure-seed.sh` then
-  `bash scripts/ingest-post-seed.sh` (requires the env vars above and `.venv/bin` on PATH).
+  `bash scripts/ingest-post-seed.sh` (run it from the venv — e.g. after `source /workspace/.venv/bin/activate`).
   Normally the snapshot is already seeded (~10,524 nodes), so this is not needed.
