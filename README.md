@@ -3,21 +3,40 @@
 A self-hosted Japanese learning system built on a **knowledge graph** — kana
 through business-ready register — grounded against real curricula (MEXT
 kyōiku/jōyō kanji via KANJIDIC2, JLPT as a cross-reference tier, Bunka-chō's
-keigo classification). Per-learner **progress state** sits on top; **learning
-clients** (SRS, immersion, role-play, LLM tutor) call the **domain API** as
-thin clients.
+keigo classification, BJT for business register).
 
-**Start here: [`docs/HLD.md`](docs/HLD.md)** — architecture, data model, build order.
+**Just want to use it? Start here: [`GETTING_STARTED.md`](GETTING_STARTED.md)**
+— no IDE, no code editor, one Docker command.
 
-- [`docs/DEVCONTAINER.md`](docs/DEVCONTAINER.md) — **development setup (start here to code)**
+**Working on the code?** Keep reading below.
+
+## Documentation map
+
+- [`GETTING_STARTED.md`](GETTING_STARTED.md) — **using the app day to day (start here if you're not developing on it)**
+- [`docs/HLD.md`](docs/HLD.md) — architecture, data model, build order
+- [`docs/DEVCONTAINER.md`](docs/DEVCONTAINER.md) — development environment setup
+- [`docs/DEPLOY.md`](docs/DEPLOY.md) — production deployment, backup/migration drills
 - [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — domain terms mapped to standard software vocabulary
-- [`docs/FINDINGS.md`](docs/FINDINGS.md) — M0 baseline status and seeded data counts
+- [`docs/FINDINGS.md`](docs/FINDINGS.md) — current implementation status and seeded data counts
 - [`NEXT_STEPS.md`](NEXT_STEPS.md) — milestone tasks and acceptance criteria
+- [`docs/TURNOVER.md`](docs/TURNOVER.md) — most recent hardening pass, for whoever picks it up next
 - [`AGENTS.md`](AGENTS.md) — agent/engineering playbook and verification loops
+
+## Just running it (no IDE)
+
+```sh
+docker compose -f docker-compose.prod.yml up --build -d
+# open http://localhost:8000
+```
+
+See [`GETTING_STARTED.md`](GETTING_STARTED.md) for what to do once it's up,
+including connecting Claude Desktop as a tutor via MCP.
 
 ## Development setup (Dev Container)
 
-Postgres and Python run in Docker — not on host bare metal.
+For working on the code itself. Postgres and Python run in Docker, driven
+through an IDE's Dev Containers integration — this is not required just to
+use the app (see above).
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 2. Open this repo in Cursor / VS Code.
@@ -38,30 +57,33 @@ Full guide: [`docs/DEVCONTAINER.md`](docs/DEVCONTAINER.md) — adapting the imag
 ## Repo layout
 
 ```
+GETTING_STARTED.md             using the app — no IDE required
 .devcontainer/                 Dev Container + dev image Dockerfile
 docker-compose.yml             Postgres (db) + dev shell services
-docker/db-init/                First-boot seed restore for db volume
-scripts/                       db-wait, db-ensure-seed, dev-setup, dev-web
+docker-compose.prod.yml        production app + db — the no-IDE path
+docker/db-init/                first-boot seed restore for db volume
+scripts/                       db-wait, db-ensure-seed, ingest-post-seed, dev-web, deploy drills
+mcp_server/                    MCP tools for tutoring/role-play via Claude/ChatGPT
 docs/HLD.md                    architecture reference
 docs/DEVCONTAINER.md           container development guide
+docs/DEPLOY.md                 production deployment guide
 sql/schema.sql                 Postgres schema
 sql/kotobase_seed.dump         restorable seed snapshot
 sql/verification_queries.sql   SQL acceptance tests for graph mechanics
 seed/fetch_data.sh             re-fetch source curriculum data
-seed/ingest.py                 idempotent graph build from fetched data
+seed/ingest*.py                idempotent graph build scripts
 core/                          domain API (sole database access layer)
-.dockerignore                 Docker build exclusions
-Dockerfile                    production app image (M6)
-docker-compose.prod.yml       production app + db (M6)
-docs/DEPLOY.md                production deployment guide
+Dockerfile                     production app image
 ```
 
 ## Current milestone
 
-**M6 complete** — production Docker image, Alembic migrations, deployment drills.  
-See [`docs/DEPLOY.md`](docs/DEPLOY.md) for production compose and Apex Flare outline.
+**M8 complete** — grammar, collocations, pitch accent, typed-production
+review grading, on top of the M1–M7 baseline (business/BJT layer, MCP
+interface). See [`docs/FINDINGS.md`](docs/FINDINGS.md) for the full status.
 
-Daily use checklist (HLD §9 check 3): run reviews via web UI for two weeks without a schema wipe.
+Currently in **real-usage validation** (HLD §9 check 3): daily use for two
+weeks without a schema wipe, via the no-IDE Docker path above.
 
 ## Bare-metal fallback
 

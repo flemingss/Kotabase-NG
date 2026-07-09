@@ -209,3 +209,6 @@ Refresh the seed snapshot after intentional graph changes: `bash scripts/pg-dump
 See [`docs/TURNOVER.md`](docs/TURNOVER.md). Critical fix: frozen `001_initial_schema.py`
 + `scripts/fresh-migration-drill.sh` for empty-DB migrations. Deploy drills and
 M8 regression tests green — ready for HLD §9 check 3.
+
+**Usability pass ✅** — `GETTING_STARTED.md`, README reorder, home-page hints,
+kanjium fetch URL fix. See [`docs/TURNOVER.md`](docs/TURNOVER.md).

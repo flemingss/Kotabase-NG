@@ -76,6 +76,19 @@ h1 {
   margin: 0 0 1.5rem;
 }
 
+.action-hint,
+.section-hint {
+  color: var(--stone);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: -0.5rem 0 1.25rem;
+  max-width: 42rem;
+}
+
+.section-hint {
+  margin: 0 0 0.75rem;
+}
+
 .stat-row {
   display: flex;
   gap: 1rem;

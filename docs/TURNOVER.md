@@ -56,3 +56,22 @@ pytest
 ```
 
 Then: go live on Docker Desktop, daily reviews via `/review`, MCP for tutor work.
+
+---
+
+## Usability pass ✅ (2026-07-09)
+
+See also the turnover notes in git history. Closes the "cold arrival" gap for
+non-developers:
+
+| Item | Status |
+|------|--------|
+| Fix kanjium `accents.txt` URL in `seed/fetch_data.sh` | ✅ Verified HTTP 200 |
+| `GETTING_STARTED.md` (no-IDE path, MCP setup, jargon) | ✅ Repo root |
+| `README.md` leads with Docker user path | ✅ Dev Container labeled for coders |
+| Home page plain-language hints + MCP callout | ✅ `index.html` + CSS |
+| `.env.example` documents `KOTOBASE_HTTP_PORT`, `ANTHROPIC_API_KEY` | ✅ With MCP billing note |
+
+**Deferred:** in-app banner on `/roleplay` and `/advisor` (product decision;
+home page + GETTING_STARTED already warn). **Manual gate:** genuine clean-room
+run of `GETTING_STARTED.md` on a machine with only Docker Desktop.

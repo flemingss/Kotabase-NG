@@ -2,16 +2,20 @@
 {% block title %}Kotabase — Home{% endblock %}
 {% block content %}
 <h1>今日の学習</h1>
-<p class="lede">Knowledge graph review — due items, unlockable frontier, grade progress.</p>
+<p class="lede">
+  Your Japanese knowledge graph — kana through business-ready. New here?
+  Read <a href="https://github.com/flemingss/Kotabase-NG/blob/main/GETTING_STARTED.md">Getting Started</a>
+  first; it explains what everything below actually does.
+</p>
 
 <div class="stat-row">
   <div class="stat-card stat-due">
     <span class="stat-value">{{ due_count }}</span>
-    <span class="stat-label">Due now</span>
+    <span class="stat-label">Due now — cards ready to review</span>
   </div>
   <div class="stat-card">
     <span class="stat-value">{{ frontier_count }}+</span>
-    <span class="stat-label">Unlockable</span>
+    <span class="stat-label">Unlockable — new material you're ready for</span>
   </div>
 </div>
 
@@ -20,19 +24,31 @@
   {% if due_count == 0 %}
   <a class="btn btn-secondary" href="/review?new=1">Introduce new cards</a>
   {% endif %}
+</div>
+<p class="action-hint">The daily habit: review what's due, or introduce a few new cards if nothing's due yet.</p>
+
+<div class="actions">
   <a class="btn btn-secondary" href="/frontier">Browse frontier</a>
   <a class="btn btn-secondary" href="/immersion">Immersion ingest</a>
   <a class="btn btn-secondary" href="/roleplay">Role-play</a>
   <a class="btn btn-secondary" href="/advisor">Advisor</a>
 </div>
+<p class="action-hint">
+  Browse frontier: see what's unlocked and coming up next, without reviewing anything.
+  Immersion ingest: paste Japanese text you've read/heard elsewhere to log exposure.
+  Role-play / Advisor: conversational tutoring — <strong>better used through Claude Desktop via MCP</strong>
+  than these web screens (see Getting Started) — these pages call the Anthropic API directly
+  and will cost you per token if <code>ANTHROPIC_API_KEY</code> is set.
+</p>
 
 <section class="summary-section">
-  <h2>Kyōiku progress</h2>
+  <h2>Kyōiku kanji progress</h2>
+  <p class="section-hint">Elementary-school kanji (grades 1–6) — the literacy backbone everything else builds on.</p>
   <ul class="legend">
-    <li><span class="swatch mastered"></span> Mastered {{ summary.mastered }}</li>
-    <li><span class="swatch learning"></span> Learning {{ summary.learning }}</li>
-    <li><span class="swatch unlockable"></span> Unlockable {{ summary.unlockable }}</li>
-    <li><span class="swatch locked"></span> Locked {{ summary.locked }}</li>
+    <li><span class="swatch mastered"></span> Mastered {{ summary.mastered }} — long-term retention</li>
+    <li><span class="swatch learning"></span> Learning {{ summary.learning }} — in active review</li>
+    <li><span class="swatch unlockable"></span> Unlockable {{ summary.unlockable }} — prerequisites met, not started</li>
+    <li><span class="swatch locked"></span> Locked {{ summary.locked }} — still gated behind other material</li>
   </ul>
 </section>
 {% endblock %}

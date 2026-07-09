@@ -14,7 +14,10 @@ def test_home_page():
     resp = client.get("/")
     assert resp.status_code == 200
     assert "Kotabase" in resp.text
-    assert "Review" in resp.text
+    assert "Start review" in resp.text
+    assert "Getting Started" in resp.text
+    assert "Claude Desktop via MCP" in resp.text
+    assert "long-term retention" in resp.text
 
 
 def test_review_page():
