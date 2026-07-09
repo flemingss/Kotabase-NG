@@ -54,6 +54,18 @@ def test_collocations_with_components_blocked_at_baseline():
     assert colloc_id not in _collocation_in_frontier()
 
 
+def test_no_orphaned_collocations():
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT COUNT(*) AS n FROM nodes n
+            WHERE n.type = 'collocation'
+              AND NOT EXISTS (SELECT 1 FROM prereqs p WHERE p.node_id = n.id)
+            """
+        )
+        assert cur.fetchone()["n"] == 0
+
+
 def test_collocation_unlocks_when_components_known():
     colloc_id = _gated_collocation_id()
     component_ids = _component_vocab_ids(colloc_id)

@@ -193,3 +193,25 @@ order by random() limit 5;
 select count(*) as nodes_with_pitch_accent
 from nodes where meta ? 'pitch_accent';
 
+-- Verification 14: frontier ordering is crawl-walk-run, not alphabetical.
+-- Found via a live GUI test: 'collocation' < 'grammar' < 'kanji' < 'vocab'
+-- alphabetically, so the original ORDER BY n.type, n.label put business
+-- collocations ahead of any kanji for a brand-new user. The first 10
+-- frontier results at zero history should be 100% kanji.
+select type, count(*) from (
+  select n.type
+  from nodes n
+  join learner_state ls on ls.node_id = n.id and ls.status = 'unknown'
+  where coalesce(n.meta->>'kind','') <> 'synthetic_gate'
+  order by
+    case n.type when 'kanji' then 0 when 'vocab' then 1 when 'grammar' then 2 when 'collocation' then 3 else 4 end,
+    coalesce((n.meta->>'freq')::int, 99999),
+    n.label
+  limit 10
+) t group by type;
+
+-- Verification 15: no collocation is reachable with zero real prereqs.
+select count(*) as orphaned_collocations
+from nodes n where n.type = 'collocation'
+and not exists (select 1 from prereqs p where p.node_id = n.id);
+

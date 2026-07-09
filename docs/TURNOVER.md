@@ -75,3 +75,20 @@ non-developers:
 **Deferred:** in-app banner on `/roleplay` and `/advisor` (product decision;
 home page + GETTING_STARTED already warn). **Manual gate:** genuine clean-room
 run of `GETTING_STARTED.md` on a machine with only Docker Desktop.
+
+---
+
+## Frontier sequencing fix ✅ (2026-07-09)
+
+Found via live GUI test: `ORDER BY n.type, n.label` put collocations before kanji
+for brand-new users. Fixed:
+
+| Item | Status |
+|------|--------|
+| `get_frontier()` crawl-walk-run ordering (kanji → vocab → grammar → collocation) | ✅ |
+| Kanji secondary sort by `meta.freq` (KANJIDIC2) | ✅ |
+| Orphan collocations gated on `gate_grammar_n4` in `ingest_collocations.py` | ✅ |
+| Verification queries 14–15 | ✅ |
+| Seed dump refreshed | ✅ |
+
+**Deferred:** vocab frequency ordering within tier (no `meta.freq` on vocab yet).

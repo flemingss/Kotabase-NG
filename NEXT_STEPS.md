@@ -212,3 +212,6 @@ M8 regression tests green — ready for HLD §9 check 3.
 
 **Usability pass ✅** — `GETTING_STARTED.md`, README reorder, home-page hints,
 kanjium fetch URL fix. See [`docs/TURNOVER.md`](docs/TURNOVER.md).
+
+**Frontier sequencing fix ✅** — `get_frontier()` crawl-walk-run ordering,
+orphan collocation gating, verification queries 14–15.

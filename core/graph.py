@@ -66,6 +66,17 @@ def get_frontier(limit: int = 20, track: str | None = None) -> list[dict]:
     """
     Unlockable nodes: status 'unknown' with all prerequisites satisfied.
     Synthetic gate nodes are excluded from results.
+
+    Ordering is a deliberate crawl-walk-run pass, not alphabetical: kanji
+    and vocab surface before grammar and collocations (foundational units
+    before things built from them), and kanji secondarily orders by real
+    frequency rank (meta.freq, from KANJIDIC2) where available, so common
+    characters surface before rare ones within the same tier. This was a
+    real bug, not a style choice -- the previous `ORDER BY n.type, n.label`
+    sorted 'collocation' before 'grammar' before 'kanji' alphabetically,
+    so a brand-new user's very first frontier call returned business
+    collocations ahead of any kanji. Confirmed and fixed after watching
+    a live GUI test surface it.
     """
     query = f"""
         SELECT n.id, n.type, n.label, n.reading, n.meaning
@@ -82,7 +93,19 @@ def get_frontier(limit: int = 20, track: str | None = None) -> list[dict]:
             )
         """
         params.append(track)
-    query += " ORDER BY n.type, n.label LIMIT %s"
+    query += """
+        ORDER BY
+          CASE n.type
+            WHEN 'kanji' THEN 0
+            WHEN 'vocab' THEN 1
+            WHEN 'grammar' THEN 2
+            WHEN 'collocation' THEN 3
+            ELSE 4
+          END,
+          COALESCE((n.meta->>'freq')::int, 99999),
+          n.label
+        LIMIT %s
+    """
     params.append(limit)
 
     with get_conn() as conn, conn.cursor() as cur:

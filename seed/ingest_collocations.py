@@ -77,11 +77,21 @@ def main():
         meta = json.dumps({"source": "hand_curated_common_collocations"})
         nodes.append((nid, "collocation", label, reading, meaning, meta))
         tags.append((nid, "collocation", "core"))
+        matched = 0
         for comp_label in components:
             attempted += 1
             comp_id = vocab_label_to_id.get(comp_label)
             if comp_id:
                 component_edges.append((nid, comp_id, "component"))
+                matched += 1
+        if matched == 0:
+            # No resolved component match -- don't leave this free-floating
+            # at zero prereqs. Found via a live GUI test: several
+            # collocations (mostly ones I gave an empty component list, or
+            # where the match failed) were reachable on day one, which is
+            # wrong for inherently intermediate phrasing. Fall back to the
+            # same floor as N4 grammar (N5 substantially known).
+            component_edges.append((nid, "gate_grammar_n4", "sequence"))
         examples.append((nid, sentence_ja, None, sentence_en, cloze, "hand_curated"))
 
     execute_values(cur, "INSERT INTO nodes (id, type, label, reading, meaning, meta) VALUES %s ON CONFLICT DO NOTHING", nodes)
@@ -93,8 +103,11 @@ def main():
     execute_values(cur, "INSERT INTO learner_state (node_id, status) VALUES %s ON CONFLICT DO NOTHING", [(n[0], "unknown") for n in nodes])
 
     conn.commit()
+    n_component = sum(1 for e in component_edges if e[2] == "component")
+    n_fallback = sum(1 for e in component_edges if e[2] == "sequence")
     print(f"collocation nodes: {len(nodes)}")
-    print(f"component edges:   {len(component_edges)} (of {attempted} attempted matches)")
+    print(f"component edges:   {n_component} (of {attempted} attempted matches)")
+    print(f"fallback gate edges: {n_fallback} (collocations with no resolved component)")
     print(f"examples:          {len(examples)}")
     cur.close()
     conn.close()
