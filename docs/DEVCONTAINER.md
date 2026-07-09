@@ -41,13 +41,38 @@ Postgres runs in the `db` service — not on host bare metal.
 | `docker-compose.yml` | `db` + `dev` services |
 | `docker/db-init/01-restore-seed.sh` | First-time volume seed restore |
 | `scripts/dev-setup.sh` | postCreate: pip install, ensure seed, smoke test |
+| `scripts/dev-web.sh` | Start FastAPI web UI with reload on port 8000 |
 | `scripts/db-wait.sh` | Wait for Postgres readiness |
 | `scripts/db-ensure-seed.sh` | Restore seed if graph is empty |
 | `.env.example` | Optional overrides (copy to `.env`) |
 
 ## Day-to-day commands
 
-Run inside the dev container terminal:
+Run inside the dev container terminal.
+
+### Web UI (primary workflow for live testing)
+
+```sh
+bash scripts/dev-web.sh
+# → http://localhost:8000
+```
+
+Or in Cursor / VS Code: **Terminal → Run Task → Kotabase: Start Web UI** (default build task).
+
+Pages to exercise:
+
+| URL | Feature |
+|-----|---------|
+| `/` | Dashboard — due count, frontier summary |
+| `/review` | SRS review cards (HTMX) |
+| `/frontier` | Browse unlockable nodes by tier |
+| `/immersion` | Paste Japanese text, log encounters |
+| `/roleplay` | Grounded chat (needs `ANTHROPIC_API_KEY` in `.env`) |
+| `/advisor` | LLM graph proposals (needs `ANTHROPIC_API_KEY`) |
+
+Port `8000` is forwarded to the host via `devcontainer.json` and published in `docker-compose.yml`.
+
+### Domain API and CLI
 
 ```sh
 # Domain API smoke test
@@ -56,27 +81,16 @@ python3 -c "from core import get_frontier; print(get_frontier(limit=5))"
 # SRS review session (M2)
 python3 scripts/srs_review.py --new -n 5
 
-# Web UI (M3)
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-# → http://localhost:8000
-
 # Immersion CLI (M4)
 python3 scripts/immersion_ingest.py "今日は寿司を食べました。"
 
 # Role-play CLI (M4) — requires ANTHROPIC_API_KEY
 python3 scripts/roleplay_session.py
-
-# Advisor (M5) — http://localhost:8000/advisor
-
-## Production deploy (M6)
-
-See [`docs/DEPLOY.md`](../docs/DEPLOY.md).
-
-```sh
-docker compose -f docker-compose.prod.yml up --build
-bash scripts/deploy-drill.sh   # migration + backup drills
 ```
 
+### Verification and data
+
+```sh
 # Verification queries
 psql -h db -U postgres -d kotobase -f sql/verification_queries.sql
 
@@ -88,8 +102,15 @@ python3 seed/ingest.py
 
 # Refresh seed snapshot after graph changes
 bash scripts/pg-dump-seed.sh
-# Or: pg_dump -Fc -h db -U postgres kotobase > sql/kotobase_seed.dump
-# (requires postgresql-client-16 — shipped in dev image after rebuild)
+```
+
+### Production deploy (M6)
+
+See [`docs/DEPLOY.md`](../docs/DEPLOY.md).
+
+```sh
+docker compose -f docker-compose.prod.yml up --build
+bash scripts/deploy-drill.sh   # migration + backup drills
 ```
 
 ## Adapting the container as requirements grow
@@ -100,8 +121,8 @@ Update the **same files** — do not fork a second compose stack.
 |----------------|-----------------|
 | New pip dependency | `pyproject.toml` → rebuild container or `pip install` in postCreate |
 | System package (e.g. SudachiPy dict) | `.devcontainer/Dockerfile` `apt-get` / `RUN` steps |
-| Web UI (FastAPI) | Add `app` service or `postStartCommand` to run `uvicorn` |
-| Extra port (HTTP) | `devcontainer.json` `forwardPorts` + compose `ports` |
+| Web UI (FastAPI) | `bash scripts/dev-web.sh` or Run Task → **Kotabase: Start Web UI** |
+| Extra port (HTTP) | `devcontainer.json` `forwardPorts` + `docker-compose.yml` `ports` on `dev` |
 | CI parity | Mirror Postgres service + env vars in `.github/workflows/ci.yml` |
 | Production deploy (M6) | Separate multi-stage `Dockerfile`; keep dev image simple |
 
@@ -131,6 +152,9 @@ bash scripts/db-ensure-seed.sh   # only if nodes table is empty
 | `KOTOBASE_DB_NAME` | `kotobase` | |
 | `KOTOBASE_DB_USER` | `postgres` | |
 | `KOTOBASE_DB_PASSWORD` | `postgres` | Dev only — never use in production |
+| `KOTOBASE_SESSION_SECRET` | `dev-only-change-me` | Web UI session signing |
+| `KOTOBASE_HTTP_PORT` | `8000` | Host port for dev web UI |
+| `ANTHROPIC_API_KEY` | — | Optional; role-play + advisor |
 
 Copy `.env.example` → `.env` to override. Used by `core/db.py` and `seed/ingest.py`.
 
@@ -156,3 +180,5 @@ Container-first is the supported path; bare-metal is documented for recovery onl
 | Empty `get_frontier` | `bash scripts/db-ensure-seed.sh` |
 | Stale Python deps | Rebuild container: **Dev Containers: Rebuild Container** |
 | Port 5432 conflict on host | Remove `forwardPorts` from devcontainer.json or stop host Postgres |
+| Port 8000 in use | Set `KOTOBASE_HTTP_PORT` in `.env` and rebuild container |
+| Web UI 404 or won't load | Confirm `bash scripts/dev-web.sh` is running; check forwarded port 8000 |

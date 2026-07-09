@@ -7,8 +7,10 @@
     "KOTOBASE_DB_HOST": "db",
     "KOTOBASE_DB_NAME": "kotobase",
     "KOTOBASE_DB_USER": "postgres",
-    "KOTOBASE_DB_PASSWORD": "postgres"
+    "KOTOBASE_DB_PASSWORD": "postgres",
+    "KOTOBASE_SESSION_SECRET": "dev-only-change-me"
   },
+  "postAttachCommand": "echo 'Kotabase ready. Start the web UI: bash scripts/dev-web.sh  (or Run Task → Kotabase: Start Web UI)'",
   "postCreateCommand": "bash scripts/dev-setup.sh",
   "postStartCommand": "bash scripts/db-wait.sh",
   "customizations": {

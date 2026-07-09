@@ -31,6 +31,8 @@ python3 -c "from core import get_frontier; print(get_frontier(limit=5))"
 psql -h db -U postgres -d kotobase -f sql/verification_queries.sql
 ```
 
+**Live web testing:** inside the container, run `bash scripts/dev-web.sh` then open [http://localhost:8000](http://localhost:8000). Or use **Run Task → Kotabase: Start Web UI**.
+
 Full guide: [`docs/DEVCONTAINER.md`](docs/DEVCONTAINER.md) — adapting the image as milestones add deps.
 
 ## Repo layout
@@ -39,7 +41,7 @@ Full guide: [`docs/DEVCONTAINER.md`](docs/DEVCONTAINER.md) — adapting the imag
 .devcontainer/                 Dev Container + dev image Dockerfile
 docker-compose.yml             Postgres (db) + dev shell services
 docker/db-init/                First-boot seed restore for db volume
-scripts/                       db-wait, db-ensure-seed, dev-setup
+scripts/                       db-wait, db-ensure-seed, dev-setup, dev-web
 docs/HLD.md                    architecture reference
 docs/DEVCONTAINER.md           container development guide
 sql/schema.sql                 Postgres schema

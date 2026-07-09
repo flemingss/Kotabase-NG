@@ -9,6 +9,7 @@ Develop inside `.devcontainer/` — not bare-metal Postgres or host venv.
 
 - Postgres: `db` service (`KOTOBASE_DB_HOST=db`)
 - Setup: `scripts/dev-setup.sh`; wait: `scripts/db-wait.sh`
+- Web UI: `bash scripts/dev-web.sh` → http://localhost:8000 (or Run Task → **Kotabase: Start Web UI**)
 - Add system deps: `.devcontainer/Dockerfile`
 - Add services/ports: `docker-compose.yml` + document in `docs/DEVCONTAINER.md`
 - Verification uses `psql -h db` and in-container `python3`

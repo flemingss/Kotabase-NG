@@ -43,6 +43,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    ports:
+      - "${KOTOBASE_HTTP_PORT:-8000}:8000"
     command: sleep infinity
 
 volumes:
