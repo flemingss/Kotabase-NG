@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
-      - run: ruff check core/ app/ seed/ tests/ scripts/ alembic/
+      - run: ruff check core/ app/ seed/ tests/ scripts/ alembic/ mcp_server/
 
   test:
     runs-on: ubuntu-latest
@@ -47,6 +47,7 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: bash scripts/db-wait.sh
       - run: bash scripts/db-ensure-seed.sh
+      - run: python3 -m seed.ingest_business
       - run: pytest -v
       - run: bash scripts/migration-drill.sh
 

@@ -19,7 +19,9 @@ DELETE FROM nodes
 DELETE FROM advisor_proposals
  WHERE payload::text LIKE '%vocab_test%'
     OR payload::text LIKE '%vocab_web%'
-    OR payload::text LIKE '%vocab_stub%';
+    OR payload::text LIKE '%vocab_stub%'
+    OR payload::text LIKE '%vocab_mcp_test%'
+    OR rationale LIKE '%pytest MCP%';
 """
 
 

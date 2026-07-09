@@ -135,12 +135,45 @@ bash scripts/deploy-drill.sh
 
 ---
 
+## M7 — Business/BJT layer + MCP interface ✅
+
+**Goal:** Close the "grades 1–6 to office-ready" gap with real content, and
+make `mcp_server/` a first-class interface.
+
+**Done:**
+
+1. `seed/ingest_business.py` — 21 keigo nodes (17 with `component` edges to
+   base verbs) + 35 BJT nodes across 6 CAN-DO tiers + 6 new gate nodes
+   (`gate_business_entry`, `gate_bjt_j4`..`gate_bjt_j1plus`). Reuses the M1
+   gate mechanism — no changes to `core/graph.py`.
+2. Legacy 5-node keigo proof-of-concept removed on ingest.
+3. `sql/verification_queries.sql` — check 9 (business-layer gating).
+4. `sql/kotobase_seed.dump` refreshed. New totals: 10,423 nodes, 12,375
+   track tags, 13,126 prereqs.
+5. `mcp_server/server.py` — 13 tools covering the full `core/` surface.
+   See `docs/HLD.md` §13 for which pieces stay app-native (FSRS review).
+6. `mcp_server/claude_desktop_config.example.txt` — local Claude Desktop setup.
+7. `docs/HLD.md` §3.4, §12–14 — business layer provenance and MCP decision.
+8. `tests/test_business_gates.py`, `tests/test_mcp_server.py` — pytest coverage.
+
+**MCP setup (local):**
+
+```sh
+pip install -e ".[dev]"
+python3 -m mcp_server.server   # stdio — see mcp_server/claude_desktop_config.example.txt
+```
+
+**Acceptance criteria:** ✅ Business-gate tests pass; MCP tool tests pass in
+CI; `pyproject.toml` includes `mcp[cli]`; seed snapshot includes business layer.
+
+---
+
 ## What's next — real usage
 
-Engineering milestones M1–M6 are complete. Start **HLD §9 check 3**:
+Engineering milestones M1–M7 are complete. Start **HLD §9 check 3**:
 
-1. **Daily reviews** — web UI (`uvicorn app.main:app --port 8000` → `/review`) or `scripts/srs_review.py`.
-2. **Immersion / role-play** — paste subtitle text at `/immersion`; try `scripts/roleplay_session.py` when ready.
+1. **Daily reviews** — web UI (`bash scripts/dev-web.sh` → `/review`) or `scripts/srs_review.py`.
+2. **Tutor / immersion / advisor** — connect Claude Desktop via `mcp_server/` (HLD §13).
 3. **Two-week clock** — use the system daily without a schema wipe; note friction in issues.
 4. **Production** (optional) — `docker compose -f docker-compose.prod.yml up --build` on Apex Flare when check 3 is on track (`docs/DEPLOY.md`).
 

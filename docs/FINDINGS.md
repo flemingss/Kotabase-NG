@@ -1,8 +1,8 @@
 # M0 baseline findings
 
-**Source:** migrated from GitLab (`apexflare/Kotabase-NG`) to GitHub (`flemingss/Kotabase-NG`), 2026-07-09  
-**Status:** M1–M6 complete — domain API, learning clients, CI, and production
-image in place; entering real-usage validation (HLD §9 check 3).
+**Source:** migrated from GitLab (`apexflare/Kotabase-NG`) to GitHub (`flemingss/Kotabase-NG`), 2026-07-09
+**Updated:** 2026-07-09 — business/BJT layer + MCP server added on top of the M1–M6 baseline.
+**Status:** M1–M7 complete; entering real-usage validation (HLD §9 check 3).
 
 ## What this project is
 
@@ -11,7 +11,9 @@ It models the acquisition journey (kana through business register) as a
 **knowledge graph** in Postgres, with per-learner **progress state** layered on
 top. **Learning clients** (SRS, immersion, role-play, LLM tutor) are thin
 clients that call the **domain API** (`core/`); they never access the database
-directly.
+directly. Most LLM-facing clients are reached through `mcp_server/` (an
+already-paid-for Claude/ChatGPT subscription) rather than bespoke app screens —
+see HLD §13. FSRS due-review stays in the web UI on purpose.
 
 The design rescopes an earlier v1.4 architecture that never shipped. Event
 sourcing, hexagonal ports, adapter abstractions, and formal governance gates
@@ -23,15 +25,16 @@ See [`HLD.md`](HLD.md) and [`GLOSSARY.md`](GLOSSARY.md).
 ## Seeded graph data
 
 The Postgres custom-format seed snapshot (`sql/kotobase_seed.dump`) contains the
-full M1 graph (~577 KB):
+full graph (~582 KB):
 
 | Entity | Count | Notes |
 |--------|------:|-------|
 | Kanji nodes | 2,383 | Kyōiku/jōyō grades + JLPT cross-reference curriculum tags |
 | Vocab nodes | 7,972 | JLPT N1–N5 word lists |
-| Gate nodes | 6 | Synthetic grade gates (`gate_kyoiku_2` … `gate_joyo_general`) |
-| Prerequisite edges | ~13,050 | 11,157 `component` + ~1,900 `sequence` (M1) |
-| Keigo nodes | 5 | Bunka-chō five-category classification (schema validation) |
+| Keigo nodes | 21 | Bunka-chō five-category classification; 17 with `component` edges to base verbs — hand-curated (HLD §3.4) |
+| BJT nodes | 35 | 6 CAN-DO tiers (J5→J1+) — hand-curated against BJT's real tier structure |
+| Gate nodes | 12 | 6 kyōiku/jōyō grade gates (M1) + `gate_business_entry` + 5 BJT-tier gates |
+| Prerequisite edges | 13,126 | 11,157 `component` (vocab→kanji) + ~1,900 kyōiku `sequence` (M1) + 56 business-layer `sequence`/`component` |
 
 Refresh `sql/kotobase_seed.dump` after graph changes (`bash scripts/pg-dump-seed.sh`).
 
@@ -42,26 +45,28 @@ All nodes start with `learner_state.status = 'unknown'`.
 | Component | Location | Status |
 |-----------|----------|--------|
 | Schema | `sql/schema.sql` | Complete |
-| Seed snapshot | `sql/kotobase_seed.dump` | Restorable baseline |
-| Verification queries | `sql/verification_queries.sql` | 8 checks: M0 graph (1–3), M1 gates (4), M2 FSRS (5), M4 encounters (6), M5 advisor (7), M6 Alembic (8) |
+| Seed snapshot | `sql/kotobase_seed.dump` | Restorable baseline, includes business layer |
+| Verification queries | `sql/verification_queries.sql` | 9 checks: M0 graph (1–3), M1 gates (4), M2 FSRS (5), M4 encounters (6), M5 advisor (7), M6 Alembic (8), business-layer gating (9) |
 | Data ingest | `seed/ingest.py` | Idempotent; needs `data/` from `fetch_data.sh` |
-| `get_node`, `get_frontier` | `core/graph.py` | Working — component AND + sequence threshold gates (M1) |
+| Business/BJT ingest | `seed/ingest_business.py` | Idempotent; hand-curated, run after `ingest.py` |
+| `get_node`, `get_frontier` | `core/graph.py` | Working — component AND + sequence threshold gates (M1), reused as-is for business layer |
 | `log_review`, `log_encounter` | `core/reviews.py` | Working — FSRS via `core/fsrs.py` (M2) |
 | FSRS scheduling | `core/fsrs.py` | Working (M2) |
 | `get_due` | `core/graph.py` | Working (M2) |
 | `get_goal` / `set_goal` | `core/goal.py` | Working (M2) |
 | SRS CLI | `scripts/srs_review.py` | Minimal review session (M2) |
-| Immersion | `core/resolve.py`, `scripts/immersion_ingest.py` | Tokenize + log_encounter (M4) |
-| Role-play | `core/roleplay.py`, `scripts/roleplay_session.py` | Grounded chat + production reviews (M4) |
-| `propose`, `list_proposals`, `decide_proposal` | `core/advisor.py` | Working — approval promotes graph changes (M5) |
+| Immersion | `core/resolve.py`, `scripts/immersion_ingest.py` | Tokenize + log_encounter (M4); also via MCP `resolve_immersion` |
+| Role-play | `core/roleplay.py`, `scripts/roleplay_session.py` | Grounded chat (M4); superseded in practice by MCP (HLD §13) |
+| `propose`, `list_proposals`, `decide_proposal` | `core/advisor.py` | Working (M5); also via MCP |
 | `run_advisor` | `core/advisor.py` | On-demand LLM proposals (M5) |
-| Synthetic gate nodes | `seed/ingest.py` | Done (M1) |
-| Web UI (FastAPI + HTMX) | `app/` | Due review + frontier browser (M3) |
+| Synthetic gate nodes | `seed/ingest.py`, `seed/ingest_business.py` | Done (M1 + M7 business gates) |
+| Web UI (FastAPI + HTMX) | `app/` | Due review + frontier browser (M3) — due-review loop stays app-native (HLD §13) |
+| **MCP server** | `mcp_server/server.py` | 13 tools, thin pass-through to `core/` |
 | GitHub Actions CI | `.github/workflows/ci.yml` | Lint + test + Docker build on `main`/tags |
 | Deploy workflow | `.github/workflows/deploy.yml` | Manual deploy via `workflow_dispatch` |
 | Production deploy | `Dockerfile`, `docker-compose.prod.yml` | App + Postgres (M6) |
 | Alembic | `alembic/` | Schema migrations |
-| pytest | `tests/` | 33 tests (M1–M5 clients + advisor) |
+| pytest | `tests/` | M1–M7 coverage including business gates + MCP tools |
 
 ## Key design decisions
 
@@ -100,8 +105,3 @@ psql -h db -U postgres -d kotobase -f sql/verification_queries.sql
 ```
 
 If `get_frontier` returns real kanji and keigo nodes, the knowledge graph is live.
-
-## Visual overview
-
-A Cursor Canvas summarizing the M0 baseline is at
-`canvases/kotabase-overview.canvas.tsx` in the IDE workspace.

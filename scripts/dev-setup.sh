@@ -13,6 +13,7 @@ fi
 
 bash scripts/db-wait.sh
 bash scripts/db-ensure-seed.sh
+python3 -m seed.ingest_business
 
 echo "Smoke test: get_frontier..."
 python3 -c "from core import get_frontier; rows = get_frontier(limit=5); print(f'OK — {len(rows)} unlockable nodes'); print(rows)"

@@ -129,3 +129,29 @@ limit 5;
 -- Verification 8: Alembic at head after M6 migration drill.
 select version_num from alembic_version;
 
+-- Verification 9: business/keigo layer gating — nothing in the 'keigo' or
+-- 'bjt' tracks should be reachable until jōyō is substantially known
+-- (gate_business_entry), and BJT tiers should gate on each other the same
+-- way kyoiku grades do. With all learner_state at 'unknown', both counts
+-- below should be 0.
+select
+  (select count(*) from nodes n
+   join learner_state ls on ls.node_id = n.id and ls.status = 'unknown'
+   join track_tags t on t.node_id = n.id and t.track in ('keigo', 'bjt')
+   where coalesce(n.meta->>'kind', '') <> 'synthetic_gate'
+     and not exists (
+       select 1 from prereqs p join nodes gn on gn.id = p.requires_node_id
+       where p.node_id = n.id and p.reason = 'sequence' and gn.meta->>'kind' = 'synthetic_gate'
+       and (select count(*) filter (where gls.status in ('known','mastered'))::float / nullif(count(*), 0)
+            from track_tags tt join learner_state gls on gls.node_id = tt.node_id
+            where tt.track = gn.meta->>'source_track' and tt.tier = gn.meta->>'source_tier')
+           < coalesce((gn.meta->>'threshold')::float, 0.8)
+     )
+     and not exists (
+       select 1 from prereqs p join learner_state ps on ps.node_id = p.requires_node_id
+       where p.node_id = n.id and p.reason = 'component' and ps.status not in ('known','mastered')
+     )
+  ) as business_in_frontier_at_baseline,
+  (select count(*) from nodes where meta->>'kind' = 'synthetic_gate'
+   and meta->>'source_track' = 'bjt') as bjt_tier_gates;
+

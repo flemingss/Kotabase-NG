@@ -1,0 +1,38 @@
+Add this to your claude_desktop_config.json (Settings > Developer > Edit
+Config in Claude Desktop) to connect Kotabase as a local MCP server. This
+runs entirely on your machine over stdio -- nothing is exposed to the
+public internet. See docs/HLD.md section 13 for why this is the
+recommended starting point over a remote/public connector.
+
+{
+  "mcpServers": {
+    "kotobase-ng": {
+      "command": "python3",
+      "args": ["-m", "mcp_server.server"],
+      "cwd": "/path/to/Kotabase-NG",
+      "env": {
+        "KOTOBASE_DB_HOST": "localhost",
+        "KOTOBASE_DB_NAME": "kotobase",
+        "KOTOBASE_DB_USER": "postgres",
+        "KOTOBASE_DB_PASSWORD": "postgres"
+      }
+    }
+  }
+}
+
+If Postgres lives on Apex Flare rather than the same machine as Claude
+Desktop, point KOTOBASE_DB_HOST at it over a private network (e.g. a
+Tailscale address) rather than exposing Postgres itself publicly.
+
+After saving, restart Claude Desktop. All 13 kotobase-ng tools (frontier,
+node, weak_nodes, search_node, progress_summary, record_review,
+record_encounter, resolve_immersion, propose_addition, pending_proposals,
+decide, goal, set_learner_goal) should appear as available tools in a new
+conversation.
+
+For ChatGPT (Plus and up, Developer Mode): ChatGPT cannot reach localhost,
+so this local config doesn't apply the same way -- you'd need to run the
+server with `python3 -m mcp_server.server --http` behind a public tunnel
+(e.g. ngrok) and add it as a custom connector under Settings > Connectors >
+Advanced > Developer Mode. Treat that as a deliberate exposure decision,
+not a default -- see docs/HLD.md section 13.

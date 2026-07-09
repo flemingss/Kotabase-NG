@@ -165,6 +165,52 @@ solid"}`. It's read by the advisor (§6) and by learning client ranking logic as
 soft signal, not a hard filter. Deliberately unstructured — formalize only
 if a real need shows up.
 
+### 3.4 The business layer: what "grades 1–6" actually cover, and don't
+
+Worth stating precisely, since it's a common point of confusion: kyōiku
+grades 1–6 (1,006 kanji) are *only* the elementary-literacy layer. The
+graph's real character-literacy ceiling is the complete jōyō set — kyōiku
+plus the remaining 1,130 kanji (`joyo:joyo_general`), 2,136 total. There is
+no further official kanji tier past jōyō; it's explicitly designed as the
+complete character set for a functioning adult, so nothing sits above it in
+the kanji dimension.
+
+**JLPT is a cross-reference tag on vocab, not a competing backbone.**
+Vocab nodes only ever carry `jlpt` tags (never `kyoiku`/`joyo` — those are
+kanji-only), and vocab prereqs already run through kanji `component` edges,
+which *are* grounded in the real MEXT backbone. JLPT exists as a tag because
+there's no equivalent official "vocabulary by school grade" list — native
+students acquire vocabulary through reading, not a curriculum table — so
+JLPT is the best available structured vocabulary dataset, not a rival
+sequencing scheme.
+
+**BJT sits above jōyō completion, and its content has different provenance
+than the rest of the graph.** The Business Japanese Proficiency Test is
+explicitly a communicative-competence test (emails, meetings, negotiations
+scored 0–800 across six CAN-DO tiers, J5→J1+) — not a vocabulary checklist
+the way JLPT effectively is. There is no official BJT word list to ingest.
+The `bjt` and expanded `keigo` tracks (`seed/ingest_business.py`) are
+therefore hand-curated, organized under BJT's real tier structure and
+Bunka-chō's real five-category keigo classification (敬語の指針, 2007), not
+derived from a scraped dataset the way `kanji.json` and the JLPT CSVs were.
+Treat this layer's size as a reasonable starting set, not a complete
+curriculum — there's no dataset to scale it against the way kanji/JLPT
+scaled.
+
+Gating reuses the exact gate-node mechanism from §3.2 with zero query
+changes: `gate_business_entry` (source `joyo:joyo_general`, threshold 0.8)
+blocks all business content until jōyō is substantially known; each BJT
+tier gates on the previous tier the same way kyōiku grades gate on each
+other. A handful of keigo forms additionally carry real `component` edges
+to their plain-form base verb where that verb already exists from JLPT
+ingestion (申し上げる requires 言う, いらっしゃる requires 行く and 来る,
+etc.) — the same two edge types the rest of the graph uses, not a third
+mechanism invented for this layer. Proven end to end: nothing in `keigo`/
+`bjt` reaches the frontier at baseline; marking all kyōiku+jōyō known opens
+exactly the gate-satisfied subset (business_entry-gated items with no
+outstanding component prereq) and nothing further up the BJT tier chain
+(§ verification query 9).
+
 ---
 
 ## 4. Domain API
@@ -338,24 +384,89 @@ weight, cut it rather than finishing it out of momentum.
 
 ---
 
-## 12. Current state (M0 baseline)
+## 12. Current state
 
-Already done, proven against a local Postgres instance:
+M1–M6 complete (see `docs/FINDINGS.md` for the authoritative, continuously
+updated status — this section is a snapshot, that file is the source of
+truth). Gate-node kanji sequencing, FSRS, the web UI, immersion/role-play,
+the advisor approval loop, and containerized deployment are all built and
+proven, not just designed. The business/BJT layer (§3.4) and the MCP
+interface (§13) are the most recent additions on top of that baseline.
 
-- `sql/schema.sql` — the full schema above, applied and working.
-- `seed/ingest.py` — pulls kanji grade/JLPT data (KANJIDIC2-derived) and
-  JLPT vocab lists (N1–N5), builds 2,383 kanji nodes and 7,972 vocab nodes,
-  and auto-derives 11,157 `component` prereq edges by scanning each
-  vocab's written form against the kanji set.
-- A hand-seeded keigo track (5 nodes, Bunka-chō's five-category
-  classification) proving the schema holds a third source curriculum
-  without modification.
-- `sql/verification_queries.sql` — three queries verifying (1) multi-source
-  tagging: a single kanji node carrying both `kyoiku` and `jlpt` tags,
-  (2) auto-derived prerequisite edges: vocab resolving to component kanji,
-  (3) unlockable nodes: prerequisite gating on `component` edges.
-- `sql/kotobase_seed.dump` — a restorable snapshot of the above.
+M7 — real usage — is the current phase: HLD §9 check 3, two weeks of daily
+reviews without a schema wipe, before promoting to Apex Flare.
 
-M1 is the very next thing: gate nodes and the threshold-based `sequence`
-gating described in §3.2, which is the one honest gap between this
-baseline and what §4's `get_frontier` needs to fully deliver on.
+---
+
+## 13. MCP as the primary interface for everything except FSRS review
+
+Decision, reached after weighing it against just building more app screens:
+almost the entire LLM-facing surface of this system — tutoring, role-play,
+lesson planning, advisor proposals *and* approval, immersion resolution,
+search, progress stats — collapses into MCP tools (`mcp_server/`) called
+through an already-paid-for Claude or ChatGPT subscription, rather than
+the app calling the Anthropic API directly or building bespoke chat screens
+around it.
+
+**Tools (`mcp_server/server.py`):** `frontier`, `node`, `weak_nodes`,
+`search_node`, `progress_summary`, `record_review`, `record_encounter`,
+`resolve_immersion`, `propose_addition`, `pending_proposals`, `decide`,
+`goal`, `set_learner_goal`. Each is a thin pass-through to `core/` — no
+domain logic lives in the MCP layer itself.
+
+**What stays app-native, and why.** The FSRS due-review loop (`/review`)
+is deliberately *not* an MCP tool flow. It needs fast, unambiguous button-
+tap grading — again/hard/good/easy — not typed chat, and FSRS's scheduling
+quality depends on consistent rating semantics that a model inferring
+"good" vs "hard" from free-form conversation can't guarantee the same way.
+That's the one piece of this system that's a deterministic algorithm, not
+a conversation, and it should keep behaving like one.
+
+**Which subscriptions actually support this, checked rather than assumed:**
+
+- **Claude** — Free/Pro/Max/Team/Enterprise all support custom MCP
+  connectors (claude.ai, Cowork). Claude Desktop additionally supports
+  fully local (`stdio`) servers that never touch the public internet —
+  the safest default, and the one to reach for first.
+- **ChatGPT** — Plus and up support full read/write MCP via "Developer
+  Mode" (Settings → Connectors → Advanced). Genuinely comparable to
+  Claude's support, with one real difference: ChatGPT cannot reach
+  localhost at all, so even personal use needs a public tunnel (ngrok or
+  similar) — the same exposure tradeoff as Claude's *remote* connector
+  path, without Claude Desktop's safer local option.
+- **Gemini** — unresolved at the consumer tier. Enterprise/Vertex/Gemini
+  CLI have documented MCP support; the regular consumer chat app doesn't
+  have an equivalent, documented, settled feature yet.
+
+Given Claude is first choice and ChatGPT second, both mechanically work
+today. Exposure is the one real decision to make deliberately: Claude
+Desktop's local `stdio` path needs nothing public-facing at all; both
+Claude's remote connectors and ChatGPT's Developer Mode require a publicly
+reachable server with real auth if used from a phone or without Desktop
+installed. Start local; treat public exposure as a considered upgrade, not
+a default. See `mcp_server/claude_desktop_config.example.txt`.
+
+---
+
+## 14. Business + MCP layer (M7)
+
+- **Business/BJT seed** (`seed/ingest_business.py`) — 21 keigo nodes (17
+  with real `component` edges to their plain-form base verb), 35 BJT nodes
+  across 6 CAN-DO tiers, 6 new gate nodes (`gate_business_entry` +
+  5 BJT-tier gates), 56 `sequence`/`component` edges. Graph totals:
+  10,423 nodes, 12,375 track tags, 13,126 prereq edges.
+- **Gating proven at three points:** (1) baseline — zero business-layer
+  nodes reachable with everything `unknown`; (2) after simulating full jōyō
+  completion — exactly the gate-satisfied subset opens (business_entry-gated
+  items with no outstanding `component` prereq); (3) BJT J4 confirmed still
+  locked at that same point. Verification query 9 encodes this as a
+  regression check.
+- **`mcp_server/`** — 13 tools, thin pass-through to `core/`. Local setup:
+  `python3 -m mcp_server.server` (stdio) or `--http` for remote connectors.
+- `sql/kotobase_seed.dump` refreshed with the business layer included.
+  `sql/verification_queries.sql` now has 9 checks.
+
+Next real increment: hand this state to the M7 real-usage clock (§9 check
+3) with the business layer available from day one, and let `mcp_server/`
+carry tutor/role-play/advisor/immersion work instead of building further
+on the corresponding web screens.

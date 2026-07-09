@@ -19,6 +19,7 @@ dependencies = [
     "sudachidict-core",
     "itsdangerous",
     "alembic",
+    "mcp[cli]",
 ]
 
 [project.optional-dependencies]
@@ -26,7 +27,7 @@ dev = ["pytest", "alembic", "ruff"]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["core*", "app*"]
+include = ["core*", "app*", "mcp_server*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
