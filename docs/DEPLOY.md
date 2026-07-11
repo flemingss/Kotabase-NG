@@ -68,6 +68,26 @@ Revisions:
 
 ## Backup
 
+### Learner progress (local-file DR)
+
+In the web UI: **Backup** (`/backup`) — download `kotobase-progress-*.json` or
+restore with confirm `replace`. Covers `learner_state`, `reviews`, `encounters`,
+`goal`, and `advisor_proposals`. Does **not** replay approved graph mutations;
+restore onto the current seeded graph after a volume wipe + seed.
+
+CLI (same format):
+
+```sh
+python3 scripts/export-progress.py -o ~/kotobase-progress.json
+python3 scripts/import-progress.py ~/kotobase-progress.json --confirm-replace
+```
+
+Domain API: `core.export_progress()` / `core.import_progress(data, replace=True)`.
+Import skips rows whose `node_id` is absent from the current graph (seed/ingest
+drift) and reports `skipped_node_ids` — it does not fail the whole restore.
+
+### Full database (ops)
+
 ```sh
 bash scripts/pg-dump-seed.sh
 # Or:

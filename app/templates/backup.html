@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Kotobase — Backup{% endblock %}
+{% block content %}
+<h1>Progress backup</h1>
+<p class="lede">
+  Download your learner progress to a local JSON file, or restore from one.
+  This is personal DR for reviews, encounters, FSRS state, goal, and proposals —
+  not a full database dump. The knowledge graph stays as seeded; approved graph
+  mutations are not replayed from this file.
+</p>
+
+{% if notice %}
+<p class="notice">{{ notice }}</p>
+{% endif %}
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
+
+<section class="backup-section">
+  <h2>Export</h2>
+  <p class="section-hint">Saves a <code>kotobase-progress-*.json</code> file you can keep outside Docker volumes.</p>
+  <div class="actions">
+    <a class="btn btn-primary" href="/backup/export">Download progress file</a>
+  </div>
+</section>
+
+<section class="backup-section">
+  <h2>Import (replace)</h2>
+  <p class="section-hint">
+    Overwrites current progress with the file. Type <code>replace</code> to confirm.
+  </p>
+  <form class="backup-form" action="/backup/import" method="post" enctype="multipart/form-data">
+    <label>
+      Progress file
+      <input type="file" name="file" accept="application/json,.json" required>
+    </label>
+    <label>
+      Confirm
+      <input type="text" name="confirm" placeholder="replace" autocomplete="off" required>
+    </label>
+    <button class="btn btn-primary" type="submit">Restore from file</button>
+  </form>
+</section>
+{% endblock %}
