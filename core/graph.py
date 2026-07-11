@@ -59,6 +59,12 @@ def get_node(node_id: str) -> dict | None:
             "SELECT requires_node_id, reason FROM prereqs WHERE node_id = %s", (node_id,)
         )
         node["prereqs"] = cur.fetchall()
+        cur.execute(
+            "SELECT sentence_ja, sentence_reading, sentence_en, cloze_template "
+            "FROM examples WHERE node_id = %s",
+            (node_id,),
+        )
+        node["examples"] = cur.fetchall()
         return dict(node)
 
 

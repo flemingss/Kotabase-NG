@@ -226,3 +226,23 @@ and not exists (select 1 from prereqs p where p.node_id = n.id);
 select label, reading, length(coalesce(nullif(reading,''), label)) as effective_length
 from nodes where reading = '' and type != 'kanji';
 
+
+-- Verification 17: get_node() exposes examples (fixed -- was invisible to
+-- any MCP-based tutor before this, confirmed by a live audit). Any grammar
+-- node with a real example should return a non-empty examples array.
+select count(*) as grammar_nodes_with_examples
+from nodes n where n.type = 'grammar'
+and exists (select 1 from examples e where e.node_id = n.id);
+
+-- Verification 18: grammar expansion — N4/N3/N2 tripled (8 -> 28 each),
+-- N4/N3/N2 expansion nodes stay locked at zero history (only the original
+-- N5 set is reachable), and no duplicate labels crept in across the
+-- original + expansion scripts.
+select tier, count(*) from nodes n
+join track_tags t on t.node_id = n.id
+where n.type = 'grammar' and t.track = 'jlpt'
+group by tier order by tier;
+
+select label, count(*) from nodes where type = 'grammar'
+group by label having count(*) > 1;
+

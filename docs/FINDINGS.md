@@ -19,7 +19,7 @@ See [`HLD.md`](HLD.md) and [`GLOSSARY.md`](GLOSSARY.md).
 ## Seeded graph data
 
 The Postgres custom-format seed snapshot (`sql/kotobase_seed.dump`) contains the
-full graph (~594 KB):
+full graph (~610 KB):
 
 | Entity | Count | Notes |
 |--------|------:|-------|
@@ -27,11 +27,11 @@ full graph (~594 KB):
 | Vocab nodes | 8,029 | JLPT N1–N5 + counters/numbers/email conventions (M8) |
 | Keigo nodes | 21 | Bunka-chō classification; hand-curated (M7) |
 | BJT nodes | 35 | 6 CAN-DO tiers; hand-curated (M7) |
-| Grammar nodes | 66 | 40 JLPT points + 5 written-register + 21 keigo (M8) |
+| Grammar nodes | 126 | 100 JLPT (incl. N4/N3/N2 expansion) + 5 written-register + 21 keigo |
 | Collocation nodes | 30 | Hand-curated; `component`-gated on vocab (M8) |
 | Gate nodes | 16 | Kyōiku/jōyō + business + BJT + grammar tier gates |
-| Prerequisite edges | 13,205 | component + sequence gates |
-| Example sentences | 75 | `examples` table — grammar/collocation cloze (M8) |
+| Prerequisite edges | 13,265 | component + sequence gates (+60 expansion) |
+| Example sentences | 135 | grammar/collocation cloze (M8 + expansion) |
 | Nodes with pitch accent | 6,625 | kanjium metadata only (M8) |
 
 Refresh `sql/kotobase_seed.dump` after graph changes (`bash scripts/pg-dump-seed.sh`).
@@ -41,19 +41,20 @@ Refresh `sql/kotobase_seed.dump` after graph changes (`bash scripts/pg-dump-seed
 | Component | Location | Status |
 |-----------|----------|--------|
 | Schema | `sql/schema.sql` | Complete — includes `examples` (M8) |
-| Seed snapshot | `sql/kotobase_seed.dump` | Restorable baseline with M7+M8 layers |
-| Verification queries | `sql/verification_queries.sql` | 13 checks (M0–M8) |
+| Seed snapshot | `sql/kotobase_seed.dump` | Restorable baseline with M7+M8 + grammar expansion |
+| Verification queries | `sql/verification_queries.sql` | 18 checks |
 | Data ingest | `seed/ingest.py` | Idempotent; `data/` from `fetch_data.sh` |
 | Business/BJT ingest | `seed/ingest_business.py` | M7 |
 | Grammar ingest | `seed/ingest_grammar.py` | M8 |
+| Grammar expansion | `seed/ingest_grammar_expansion.py` | N4/N3/N2 +20 each |
 | Collocations ingest | `seed/ingest_collocations.py` | M8 |
 | Supplementary ingest | `seed/ingest_supplementary.py` | M8 |
 | Pitch accent enrichment | `seed/enrich_pitch_accent.py` | M8 — requires `data/accents.txt` |
-| Post-seed orchestration | `scripts/ingest-post-seed.sh` | M7+M8 idempotent layer |
+| Post-seed orchestration | `scripts/ingest-post-seed.sh` | M7+M8 + expansion |
 | `grade_production` | `core/grading.py` | M8 typed-answer grading |
-| MCP server | `mcp_server/server.py` | 13 tools (M7) |
+| MCP server | `mcp_server/server.py` | 13 tools (M7); `node()` exposes examples |
 | Web UI | `app/` | Due review (typed production) + frontier browser |
-| pytest | `tests/` | 48 tests including M8 grading + grammar gates |
+| pytest | `tests/` | Includes grammar expansion + examples exposure |
 
 ## Quick verification
 
