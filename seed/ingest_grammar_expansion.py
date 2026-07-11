@@ -85,7 +85,7 @@ GRAMMAR = [
     ("〜にかかわらず", "regardless of", "N2", "天候にかかわらず開催します。", "天候{blank}開催します。", "It will be held regardless of the weather."),
     ("〜にひきかえ", "in contrast to", "N2", "兄にひきかえ弟は真面目だ。", "兄{blank}弟は真面目だ。", "In contrast to his older brother, the younger one is serious."),
     ("〜にもまして", "more than ever", "N2", "今年は例年にもまして暑い。", "今年は例年{blank}暑い。", "This year is hotter than ever before."),
-    ("〜べく", "in order to (formal)", "N2", "目標を達成すべく努力する。", "目標を達成する{blank}努力する。", "I'll make an effort in order to achieve the goal."),
+    ("〜べく", "in order to (formal)", "N2", "目標を達成すべく努力する。", "目標を達成す{blank}努力する。", "I'll make an effort in order to achieve the goal."),
     ("〜ゆえに", "because of, therefore (formal)", "N2", "若さゆえの失敗だった。", "若さ{blank}失敗だった。", "It was a mistake because of youth."),
     ("〜を皮切りに", "starting with, triggered by", "N2", "東京公演を皮切りに全国を回る。", "東京公演{blank}全国を回る。", "Starting with the Tokyo performance, we'll tour nationally."),
     ("〜を踏まえて", "based on, taking into account", "N2", "現状を踏まえて計画を立てる。", "現状{blank}計画を立てる。", "I'll make a plan based on the current situation."),
