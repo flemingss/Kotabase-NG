@@ -1,9 +1,10 @@
 from pathlib import Path
 import json
 import os
+from datetime import datetime, timezone
 
-from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -14,10 +15,12 @@ from core import (
     build_grounding_context,
     chat_turn,
     decide_proposal,
+    export_progress,
     get_due,
     get_frontier,
     get_node,
     grade_production,
+    import_progress,
     list_proposals,
     log_production_review,
     log_review,
@@ -297,4 +300,82 @@ async def advisor_decide(
         request,
         "partials/advisor_list.html",
         {"pending": pending, "notice": f"Proposal #{proposal_id} {action}."},
+    )
+
+
+@app.get("/backup", response_class=HTMLResponse)
+async def backup_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "backup.html",
+        {"notice": None, "error": None},
+    )
+
+
+@app.get("/backup/export")
+async def backup_export():
+    payload = export_progress()
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
+    body = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
+    return Response(
+        content=body,
+        media_type="application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="kotobase-progress-{stamp}.json"'
+        },
+    )
+
+
+@app.post("/backup/import", response_class=HTMLResponse)
+async def backup_import(
+    request: Request,
+    file: UploadFile = File(...),
+    confirm: str = Form(""),
+):
+    if confirm != "replace":
+        return templates.TemplateResponse(
+            request,
+            "backup.html",
+            {
+                "notice": None,
+                "error": "Import cancelled — type replace in the confirm field to overwrite progress.",
+            },
+            status_code=400,
+        )
+    raw = await file.read()
+    try:
+        data = json.loads(raw.decode("utf-8"))
+        counts = import_progress(data, replace=True)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return templates.TemplateResponse(
+            request,
+            "backup.html",
+            {"notice": None, "error": f"Invalid JSON file: {exc}"},
+            status_code=400,
+        )
+    except ValueError as exc:
+        return templates.TemplateResponse(
+            request,
+            "backup.html",
+            {"notice": None, "error": str(exc)},
+            status_code=400,
+        )
+    except Exception as exc:
+        return templates.TemplateResponse(
+            request,
+            "backup.html",
+            {"notice": None, "error": f"Import failed: {exc}"},
+            status_code=400,
+        )
+    return templates.TemplateResponse(
+        request,
+        "backup.html",
+        {
+            "error": None,
+            "notice": (
+                f"Restored progress — {counts['learner_state']} learner_state rows, "
+                f"{counts['reviews']} reviews, {counts['encounters']} encounters, "
+                f"{counts['advisor_proposals']} proposals."
+            ),
+        },
     )
