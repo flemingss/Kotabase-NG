@@ -34,9 +34,45 @@ Payload shapes:
 Only propose additions grounded in the input — do not invent vocabulary absent from unmatched terms or frontier context. Prefer add_prereq to link unmatched terms to existing nodes when possible."""
 
 
+def _validate_proposal_payload(kind: str, payload: dict) -> None:
+    """Reject malformed payloads at propose-time (before they sit in pending)."""
+    if not isinstance(payload, dict):
+        raise ValueError("proposal payload must be a dict")
+    if kind == "add_node":
+        missing = [k for k in ("id", "type", "label") if not payload.get(k)]
+        if missing:
+            raise ValueError(
+                "add_node requires id, type, and label "
+                f"(missing: {', '.join(missing)})"
+            )
+    elif kind == "add_prereq":
+        if "from" in payload or "to" in payload:
+            raise ValueError(
+                "add_prereq requires node_id and requires_node_id "
+                "(not from/to). Example: "
+                '{"node_id": "vocab_…", "requires_node_id": "kanji_…", "reason": "component"}'
+            )
+        missing = [k for k in ("node_id", "requires_node_id") if not payload.get(k)]
+        if missing:
+            raise ValueError(
+                "add_prereq requires node_id and requires_node_id "
+                f"(missing: {', '.join(missing)}). "
+                'Example: {"node_id": "vocab_…", "requires_node_id": "kanji_…", '
+                '"reason": "component"}'
+            )
+        reason = payload.get("reason", "component")
+        if reason not in ("component", "sequence", "llm_proposed"):
+            raise ValueError(
+                f"add_prereq reason must be component, sequence, or llm_proposed (got {reason!r})"
+            )
+    elif kind == "reorder":
+        pass
+
+
 def propose(kind: str, payload: dict, rationale: str) -> int:
     if kind not in ("add_node", "add_prereq", "reorder"):
         raise ValueError(f"invalid proposal kind: {kind}")
+    _validate_proposal_payload(kind, payload)
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
             "INSERT INTO advisor_proposals (kind, payload, rationale) VALUES (%s, %s, %s) RETURNING id",
@@ -142,7 +178,14 @@ def decide_proposal(proposal_id: int, approved: bool) -> None:
             raise ValueError(f"proposal already decided: {row['status']}")
 
         if approved:
-            _apply_proposal(cur, row["kind"], row["payload"])
+            try:
+                _apply_proposal(cur, row["kind"], row["payload"])
+            except KeyError as exc:
+                raise ValueError(
+                    f"proposal #{proposal_id} has a malformed payload "
+                    f"(missing {exc}); reject it or re-propose with the "
+                    "correct keys — add_prereq needs node_id and requires_node_id"
+                ) from exc
 
         cur.execute(
             """

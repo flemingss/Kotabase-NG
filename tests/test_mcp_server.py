@@ -22,6 +22,20 @@ def test_search_node_finds_kanji():
     assert any(row["type"] == "kanji" for row in rows)
 
 
+def test_search_node_rejects_empty_query():
+    import pytest
+
+    with pytest.raises(ValueError, match="non-empty"):
+        search_node("", limit=10)
+    with pytest.raises(ValueError, match="non-empty"):
+        search_node("   ", limit=10)
+
+
+def test_search_node_multiword_meaning_and():
+    rows = search_node("day sun", limit=10)
+    assert any(row["label"] == "日" for row in rows)
+
+
 def test_goal_roundtrip():
     profile = {"focus": "mcp-test", "notes": "pytest"}
     from mcp_server.server import set_learner_goal
