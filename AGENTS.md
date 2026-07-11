@@ -134,13 +134,15 @@ demonstrably met — not merely because code exists.
 
 ## Capturing live-use feedback
 
-When MCP/UI/seed friction appears and the user is not asking for an immediate fix:
+When MCP/UI/seed friction appears (and often when the user asks to “track this”):
 
-1. `gh issue create` with labels `live-use` + `bug`|`enhancement`|`content`|`backlog`
-2. Include symptom, repro path, investigation notes, severity, options
-3. Link from [#5](https://github.com/flemingss/Kotabase-NG/issues/5)
+1. **Search** open issues + `gh issue list --search '…'` (and [#5](https://github.com/flemingss/Kotabase-NG/issues/5) children).
+2. **Duplicate** → comment / expand the existing issue (same root cause). Do not open a second.
+3. **New** → `gh issue create` with `live-use` + `bug`|`enhancement`|`content`|`backlog`;
+   body includes symptom, repro, investigation, severity, options, and “not a duplicate of #…”.
+4. Link from [#5](https://github.com/flemingss/Kotabase-NG/issues/5).
 
-Do **not** leave the only record in chat.
+Do **not** leave the only record in chat. Do **not** drive-by fix unless asked.
 
 ## Git workflow
 
