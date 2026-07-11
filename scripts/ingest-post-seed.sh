@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 
 python3 -m seed.ingest_business
 python3 -m seed.ingest_grammar
+python3 -m seed.ingest_grammar_expansion
 python3 -m seed.ingest_collocations
 python3 -m seed.ingest_supplementary
 

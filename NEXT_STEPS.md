@@ -216,3 +216,7 @@ kanjium fetch URL fix. See [`docs/TURNOVER.md`](docs/TURNOVER.md).
 
 **Frontier sequencing fix ✅** — weighted interleave ordering (kanji-led, not
 kanji-exclusive), reading-length proxy, verification queries 14–16.
+
+**Grammar expansion + examples exposure ✅** — `get_node()` returns `examples`;
+N4/N3/N2 grammar tripled (8→28 each) via `seed/ingest_grammar_expansion.py`;
+verification queries 17–18; seed snapshot refreshed.
