@@ -65,24 +65,35 @@ def weak_nodes(limit: int = 10, min_reviews: int = 2) -> list[dict]:
 
 @mcp.tool()
 def search_node(query: str, limit: int = 10) -> list[dict]:
-    """Look up nodes by label, reading, or meaning (partial match). Use this
-    to ground any claim about a specific word/kanji/pattern in the actual
-    graph instead of answering from general knowledge -- e.g. before
-    explaining a word, check whether it's already in the learner's graph
-    and what state it's in."""
-    like = f"%{query}%"
+    """Look up nodes by label, reading, or meaning (partial match).
+    Multi-word queries AND each whitespace-separated term across those fields
+    (e.g. "day sun" matches meanings containing both day and sun). Empty
+    query is rejected — this is search, not browse-all."""
+    terms = [t for t in (query or "").split() if t]
+    if not terms:
+        raise ValueError("search_node query must be non-empty")
+    clauses = []
+    params: list = []
+    for term in terms:
+        like = f"%{term}%"
+        clauses.append(
+            "(n.label ILIKE %s OR n.reading ILIKE %s OR n.meaning ILIKE %s)"
+        )
+        params.extend([like, like, like])
+    where = " AND ".join(clauses)
+    params.append(limit)
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            """
+            f"""
             SELECT n.id, n.type, n.label, n.reading, n.meaning, ls.status
             FROM nodes n
             LEFT JOIN learner_state ls ON ls.node_id = n.id
             WHERE COALESCE(n.meta->>'kind', '') <> 'synthetic_gate'
-              AND (n.label ILIKE %s OR n.reading ILIKE %s OR n.meaning ILIKE %s)
+              AND ({where})
             ORDER BY n.type, n.label
             LIMIT %s
             """,
-            (like, like, like, limit),
+            params,
         )
         return [dict(r) for r in cur.fetchall()]
 
@@ -150,11 +161,15 @@ def resolve_immersion(text: str, context: str | None = None) -> dict:
 
 @mcp.tool()
 def propose_addition(kind: str, payload: dict, rationale: str) -> str:
-    """Propose a graph change -- a new node, a new prerequisite edge, or a
-    reorder. kind must be one of 'add_node', 'add_prereq', 'reorder'. This
-    does NOT modify the graph. It queues a proposal for the learner to
-    review and approve later via decide_proposal. Always say so when you
-    call this."""
+    """Propose a graph change. Does NOT modify the graph — queues for learner
+    approval via decide(). kind must be one of:
+      - add_node: payload requires id, type, label; optional reading, meaning,
+        meta, tags (list of {track, tier})
+      - add_prereq: payload requires node_id (the dependent) and
+        requires_node_id (the prerequisite); optional reason
+        (component|sequence|llm_proposed). Do NOT use from/to keys.
+      - reorder: accepted into the queue but not yet applicable on approve.
+    Always tell the learner the proposal is queued, not applied."""
     proposal_id = propose(kind, payload, rationale)
     return f"proposal #{proposal_id} queued for review, not yet applied"
 
@@ -169,8 +184,10 @@ def pending_proposals() -> list[dict]:
 def decide(proposal_id: int, approved: bool) -> str:
     """Approve or reject a pending proposal. Approving promotes it into a
     real node/prereq in the same transaction -- this is the only path a
-    graph change can take, and it's irreversible without a manual edit, so
-    read the proposal back to the learner before calling this."""
+    graph change can take. Rejecting always works, even for malformed
+    payloads (e.g. add_prereq that used from/to instead of
+    node_id/requires_node_id). Read the proposal back to the learner
+    before approving."""
     decide_proposal(proposal_id, approved)
     return f"proposal #{proposal_id} {'approved and applied' if approved else 'rejected'}"
 

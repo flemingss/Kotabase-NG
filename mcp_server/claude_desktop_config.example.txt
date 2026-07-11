@@ -30,6 +30,12 @@ record_encounter, resolve_immersion, propose_addition, pending_proposals,
 decide, goal, set_learner_goal) should appear as available tools in a new
 conversation.
 
+propose_addition payload shapes (validated at propose-time):
+- add_node: {"id", "type", "label", ...}
+- add_prereq: {"node_id", "requires_node_id", "reason"?} — not from/to
+Malformed proposals are rejected immediately; already-queued bad rows can
+still be rejected via decide(approved=false).
+
 For ChatGPT (Plus and up, Developer Mode): ChatGPT cannot reach localhost,
 so this local config doesn't apply the same way -- you'd need to run the
 server with `python3 -m mcp_server.server --http` behind a public tunnel

@@ -150,3 +150,43 @@ def test_advisor_approve_flow(frontier_node):
     resp = client.post(f"/advisor/{pid}/decide", data={"approved": "true"})
     assert resp.status_code == 200
     assert "approved" in resp.text.lower()
+
+
+def test_propose_rejects_from_to_prereq_keys():
+    with pytest.raises(ValueError, match="node_id and requires_node_id"):
+        propose(
+            "add_prereq",
+            {"from": "kanji_4e00", "to": "kanji_65e5"},
+            "malformed shake-down shape",
+        )
+
+
+def test_propose_rejects_incomplete_add_node():
+    with pytest.raises(ValueError, match="add_node requires"):
+        propose("add_node", {"id": "vocab_test_incomplete"}, "missing fields")
+
+
+def test_approve_malformed_legacy_payload_gives_clear_error():
+    """Pre-validation rows (e.g. proposal #127) still reject cleanly; approve explains."""
+    from psycopg2.extras import Json
+
+    from core.db import get_conn
+
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO advisor_proposals (kind, payload, rationale)
+            VALUES ('add_prereq', %s, %s)
+            RETURNING id
+            """,
+            (Json({"from": "kanji_4e00", "to": "kanji_65e5"}), "legacy malformed"),
+        )
+        pid = cur.fetchone()["id"]
+        conn.commit()
+
+    with pytest.raises(ValueError, match="malformed payload"):
+        decide_proposal(pid, True)
+
+    decide_proposal(pid, False)
+    decided = [p for p in list_proposals("rejected") if p["id"] == pid]
+    assert decided
