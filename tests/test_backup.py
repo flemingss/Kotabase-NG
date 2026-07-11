@@ -66,6 +66,32 @@ def test_export_import_roundtrip_preserves_progress():
     assert get_goal()["profile"]["focus"] == "backup-test"
 
 
+def test_import_skips_missing_node_ids():
+    snapshot = export_progress()
+    snapshot["reviews"] = list(snapshot["reviews"]) + [
+        {
+            "node_id": "vocab_missing_backup_xyz",
+            "ts": "2026-01-01T00:00:00+00:00",
+            "outcome": "good",
+            "channel": "reading",
+            "retrieval_mode": "recognition",
+            "rt_ms": None,
+            "module": "srs",
+        }
+    ]
+    snapshot["learner_state"] = list(snapshot["learner_state"]) + [
+        {
+            "node_id": "vocab_missing_backup_xyz",
+            "status": "known",
+            "fsrs": None,
+            "last_touched": None,
+        }
+    ]
+    counts = import_progress(snapshot)
+    assert "vocab_missing_backup_xyz" in counts["skipped_node_ids"]
+    assert counts["skipped_count"] >= 1
+
+
 def test_import_rejects_unknown_format():
     try:
         import_progress({"format": "nope"})

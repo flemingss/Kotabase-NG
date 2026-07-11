@@ -376,6 +376,13 @@ async def backup_import(
                 f"Restored progress — {counts['learner_state']} learner_state rows, "
                 f"{counts['reviews']} reviews, {counts['encounters']} encounters, "
                 f"{counts['advisor_proposals']} proposals."
+                + (
+                    f" Skipped {counts['skipped_count']} missing node_id(s) "
+                    f"(graph drift): {', '.join(counts['skipped_node_ids'][:8])}"
+                    + ("…" if counts['skipped_count'] > 8 else "")
+                    if counts.get("skipped_count")
+                    else ""
+                )
             ),
         },
     )

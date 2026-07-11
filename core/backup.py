@@ -3,7 +3,8 @@ Learner progress backup (local-file DR).
 
 Exports/imports progress overlay only — not the knowledge graph.
 Approved graph mutations (nodes/prereqs) are not included; restore onto the
-current seeded graph. See docs/DEPLOY.md Backup.
+current seeded graph. Rows whose node_id is missing from the current graph
+are skipped with a warning count (seed/ingest drift). See docs/DEPLOY.md.
 """
 from __future__ import annotations
 
@@ -41,6 +42,13 @@ def _alembic_version(cur) -> str | None:
     cur.execute("SELECT version_num FROM alembic_version LIMIT 1")
     row = cur.fetchone()
     return row["version_num"] if row else None
+
+
+def _existing_node_ids(cur, node_ids: set[str]) -> set[str]:
+    if not node_ids:
+        return set()
+    cur.execute("SELECT id FROM nodes WHERE id = ANY(%s)", (list(node_ids),))
+    return {r["id"] for r in cur.fetchall()}
 
 
 def export_progress() -> dict[str, Any]:
@@ -85,10 +93,13 @@ def export_progress() -> dict[str, Any]:
     }
 
 
-def import_progress(data: dict[str, Any], *, replace: bool = True) -> dict[str, int]:
+def import_progress(data: dict[str, Any], *, replace: bool = True) -> dict[str, Any]:
     """
     Restore a progress snapshot. replace=True clears reviews/encounters/proposals
     and resets learner_state before applying the file (default DR path).
+
+    Rows referencing node_ids absent from the current graph are skipped
+    (seed/ingest drift); counts include applied + skipped.
     """
     if not replace:
         raise ValueError("merge import is not supported; use replace=True")
@@ -101,7 +112,20 @@ def import_progress(data: dict[str, Any], *, replace: bool = True) -> dict[str, 
     goal = data.get("goal") or {"profile": {}}
     proposals = data.get("advisor_proposals") or []
 
+    referenced = {
+        row["node_id"]
+        for row in (*learner_state, *reviews, *encounters)
+        if row.get("node_id")
+    }
+
+    applied = {"learner_state": 0, "reviews": 0, "encounters": 0, "advisor_proposals": 0}
+    skipped: list[str] = []
+
     with get_conn() as conn, conn.cursor() as cur:
+        known = _existing_node_ids(cur, referenced)
+        missing = sorted(referenced - known)
+        skipped = missing
+
         cur.execute("DELETE FROM reviews")
         cur.execute("DELETE FROM encounters")
         cur.execute("DELETE FROM advisor_proposals")
@@ -110,6 +134,9 @@ def import_progress(data: dict[str, Any], *, replace: bool = True) -> dict[str, 
         )
 
         for row in learner_state:
+            node_id = row.get("node_id")
+            if node_id not in known:
+                continue
             cur.execute(
                 """
                 UPDATE learner_state
@@ -120,11 +147,16 @@ def import_progress(data: dict[str, Any], *, replace: bool = True) -> dict[str, 
                     row.get("status", "unknown"),
                     Json(row["fsrs"]) if row.get("fsrs") is not None else None,
                     row.get("last_touched"),
-                    row["node_id"],
+                    node_id,
                 ),
             )
+            if cur.rowcount:
+                applied["learner_state"] += 1
 
         for row in reviews:
+            node_id = row.get("node_id")
+            if node_id not in known:
+                continue
             cur.execute(
                 """
                 INSERT INTO reviews
@@ -132,7 +164,7 @@ def import_progress(data: dict[str, Any], *, replace: bool = True) -> dict[str, 
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
-                    row["node_id"],
+                    node_id,
                     row.get("ts"),
                     row["outcome"],
                     row.get("channel", "reading"),
@@ -141,20 +173,25 @@ def import_progress(data: dict[str, Any], *, replace: bool = True) -> dict[str, 
                     row.get("module", "srs"),
                 ),
             )
+            applied["reviews"] += 1
 
         for row in encounters:
+            node_id = row.get("node_id")
+            if node_id not in known:
+                continue
             cur.execute(
                 """
                 INSERT INTO encounters (node_id, ts, module, context)
                 VALUES (%s, %s, %s, %s)
                 """,
                 (
-                    row["node_id"],
+                    node_id,
                     row.get("ts"),
                     row.get("module", "immersion"),
                     row.get("context"),
                 ),
             )
+            applied["encounters"] += 1
 
         profile = goal.get("profile") if isinstance(goal, dict) else {}
         cur.execute(
@@ -184,6 +221,7 @@ def import_progress(data: dict[str, Any], *, replace: bool = True) -> dict[str, 
                     row.get("decided_at"),
                 ),
             )
+            applied["advisor_proposals"] += 1
         if proposals:
             cur.execute(
                 """
@@ -197,8 +235,7 @@ def import_progress(data: dict[str, Any], *, replace: bool = True) -> dict[str, 
         conn.commit()
 
     return {
-        "learner_state": len(learner_state),
-        "reviews": len(reviews),
-        "encounters": len(encounters),
-        "advisor_proposals": len(proposals),
+        **applied,
+        "skipped_node_ids": skipped,
+        "skipped_count": len(skipped),
     }
