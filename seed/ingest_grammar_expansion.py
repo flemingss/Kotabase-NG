@@ -68,7 +68,7 @@ GRAMMAR = [
     ("〜がち", "tend to, prone to (negative)", "N3", "最近、忘れがちです。", "最近、{blank}です。", "I've been forgetful lately."),
     ("〜かねない", "might well, risk of", "N3", "無理な運転は事故につながりかねない。", "無理な運転は事故に{blank}。", "Reckless driving could well lead to an accident."),
     ("〜かねる", "cannot readily do (polite refusal)", "N3", "その質問にはお答えしかねます。", "その質問には{blank}。", "I'm not able to answer that question."),
-    ("〜てからというもの", "ever since", "N3", "引っ越してからというもの忙しい。", "引っ越した{blank}忙しい。", "Ever since I moved, I've been busy."),
+    ("〜てからというもの", "ever since", "N3", "引っ越してからというもの忙しい。", "引っ越して{blank}忙しい。", "Ever since I moved, I've been busy."),
     ("〜末に", "after much, in the end", "N3", "長い議論の末に決定した。", "長い議論の{blank}決定した。", "After a long discussion, it was decided."),
     # N2 additions (gate_grammar_n2 already exists)
     ("〜あっての", "which exists thanks to", "N2", "お客様あっての商売だ。", "お客様{blank}商売だ。", "The business exists thanks to the customers."),
