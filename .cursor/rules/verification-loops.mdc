@@ -5,11 +5,11 @@ alwaysApply: true
 
 # Verification loops
 
-Never claim a milestone or fix is done without evidence.
+Never claim a fix or feature is done without evidence.
 
 ## Before finishing any task
 
-1. **Discover** — cite HLD section + `NEXT_STEPS.md` acceptance criteria
+1. **Discover** — cite the GitHub issue (`#n`) and relevant HLD section
 2. **Run checks** — execute applicable commands; report output
 3. **Verify** — graph changes need a query in `sql/verification_queries.sql`
 4. **Snapshot** — if graph data changed, refresh `sql/kotobase_seed.dump`
@@ -26,8 +26,10 @@ psql -h db -U postgres -d kotobase -f sql/verification_queries.sql
 
 - Postgres unavailable: run import/lint/tests that don't need DB; state what's blocked
 - Check fails: fix and re-run — no partial success claims
-- Scope grew: stop, update `NEXT_STEPS.md`, ask before continuing
+- Scope grew: stop, update the GitHub issue, ask before continuing
 
 ## Documentation loop
 
-On completion: update `NEXT_STEPS.md`. Update `docs/FINDINGS.md` only when baseline status changes.
+On completion: close or update the GitHub issue; note phase changes in
+`NEXT_STEPS.md` only when the live-use clock status shifts. Update
+`docs/FINDINGS.md` only when baseline status changes.

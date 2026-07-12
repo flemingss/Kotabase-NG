@@ -197,9 +197,17 @@ Engineering milestones M1–M8 are complete. Start **HLD §9 check 3**:
 
 1. **Daily reviews** — web UI (`bash scripts/dev-web.sh` → `/review`); due cards use typed answers.
 2. **Tutor / immersion / advisor** — connect Claude Desktop via `mcp_server/` (HLD §13).
-3. **Two-week clock** — use the system daily without a schema wipe; note friction in issues.
+3. **Two-week clock** — use the system daily without a schema wipe.
 4. **Production** (optional) — `docker compose -f docker-compose.prod.yml up --build` when check 3 is on track.
 5. **Local-file progress DR** — web UI `/backup` export/import (`kotobase-progress-v1` JSON).
+
+### Backlog (GitHub Issues)
+
+Post-milestone work is **issue-driven**. Do not add new task checklists here.
+
+- Umbrella: [#5 Backlog: HLD §9 check 3 live-use feedback](https://github.com/flemingss/Kotabase-NG/issues/5)
+- Labels: `live-use`, `backlog`, `content`, plus `bug` / `enhancement`
+- Agent rules: `AGENTS.md`, `.cursor/rules/github-issues.mdc` (local + Cursor Cloud)
 
 Refresh the seed snapshot after intentional graph changes: `bash scripts/pg-dump-seed.sh`.
 

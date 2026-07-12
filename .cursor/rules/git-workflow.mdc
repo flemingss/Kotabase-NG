@@ -9,11 +9,12 @@ alwaysApply: true
 
 - `main`: protected, releasable; merge via PR only
 - Feature branches: short-lived — `feat/…`, `fix/…`, `chore/…`, `docs/…`
+- Prefer branching from an open GitHub issue; name may include the number (`fix/6-…`)
 
 ## Commits
 
 - Conventional commits: `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`
-- Reference issues: `#123` in message body
+- Reference issues: `#123` in message body (required when work tracks an issue)
 - Small, focused; suggest logical boundaries for multi-file changes
 - **Only commit when the user explicitly asks**
 
@@ -21,8 +22,15 @@ alwaysApply: true
 
 - CI green before merge
 - Clear summary: what, why, how to verify
+- Link `Fixes #n` / `Refs #n` in the PR body
 - At least one human review expected for `main`
 - Update PR description when behavior changes
+
+## Issues (post-milestone)
+
+- File live-use friction as GitHub Issues (`live-use` / `backlog`) — see
+  `.cursor/rules/github-issues.mdc` and umbrella [#5](https://github.com/flemingss/Kotabase-NG/issues/5)
+- Do not use chat-only or `NEXT_STEPS.md` as the backlog
 
 ## Do not
 

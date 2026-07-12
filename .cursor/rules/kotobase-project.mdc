@@ -1,0 +1,33 @@
+---
+description: Kotobase project context, layout, and architecture boundaries
+alwaysApply: true
+---
+
+# Kotobase
+
+Single-learner Japanese **knowledge graph** on Postgres + Python **domain API**.
+
+**Authority:** `docs/HLD.md`, `docs/GLOSSARY.md`, `docs/DEVCONTAINER.md`,
+`AGENTS.md`, GitHub Issues (live-use backlog [#5](https://github.com/flemingss/Kotabase-NG/issues/5)).
+`NEXT_STEPS.md` is phase status — not the task queue after M1–M8.
+
+## Layout
+
+- `.devcontainer/` + `docker-compose.yml` — default dev environment
+- `core/` — domain API; sole database access layer
+- `sql/` — schema, verification queries, seed snapshot
+- `seed/` — fetch + idempotent ingest
+- `docs/` — architecture, glossary, findings, dev container guide
+
+## Hard boundaries
+
+- Learning clients call `core/` only — no direct SQL in SRS/GUI/immersion code
+- `log_review` is the sole FSRS writer
+- Advisor uses `propose()` only; graph mutations happen in `decide_proposal(approved=True)`
+- Prerequisite `reason`: `component` (strict AND), `sequence` (threshold gate), `llm_proposed` (inert)
+
+## Scope discipline
+
+M1–M8 are complete. New work is issue-driven (labels `live-use` / `backlog`).
+One GitHub issue at a time unless the user bundles explicitly.
+No event sourcing, hexagonal ports, or multi-tenant patterns.

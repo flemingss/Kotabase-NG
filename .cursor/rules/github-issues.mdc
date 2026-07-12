@@ -1,0 +1,57 @@
+---
+description: GitHub Issues backlog discipline for live-use phase (local + cloud agents)
+alwaysApply: true
+---
+
+# GitHub Issues discipline
+
+Engineering milestones M1–M8 are **done**. Work is now **HLD §9 check 3**
+(live use) plus small fixes/features. Do **not** invent parallel backlogs in
+chat, `NEXT_STEPS.md` checklists, or ad-hoc markdown — use **GitHub Issues**.
+
+## Authority
+
+| Resource | Role |
+|----------|------|
+| [#5](https://github.com/flemingss/Kotabase-NG/issues/5) | Umbrella live-use backlog |
+| Open issues with `live-use` / `backlog` | Parked items to adjudicate |
+| `NEXT_STEPS.md` | Phase status only — not the task queue |
+| `AGENTS.md` | Full agent playbook (local Dev Container + Cursor Cloud) |
+
+## Intake flow (uniform — every feedback request)
+
+When the user reports friction or asks to track something:
+
+1. **Search first** — `gh issue list --state open` and
+   `gh issue list --state all --search '…keywords…'`. Check [#5](https://github.com/flemingss/Kotabase-NG/issues/5) children.
+2. **Duplicate?** Same root cause / same surface → **do not open a new issue**.
+   Append a comment (new evidence, repro, severity) or expand the issue body.
+   Note related-but-distinct issues in a short comment if helpful.
+3. **New?** Open one issue with labels `live-use` + `bug` | `enhancement` |
+   `content` | `backlog` as fits. Body: symptom, repro (tool/path),
+   investigation notes, severity, options, “not a duplicate of #…”.
+4. **Index** — link the new issue from [#5](https://github.com/flemingss/Kotabase-NG/issues/5)
+   (checklist comment or edit).
+5. Commits/PRs reference `#<n>` in the body.
+
+Do **not** implement a drive-by fix unless the user explicitly asks to fix it now.
+
+## When starting work
+
+1. State the **GitHub issue** you are advancing (not only a milestone letter).
+2. Prefer `gh issue view <n>` / `gh issue list --label live-use` over guessing.
+3. One issue → one focused PR when possible.
+
+## Local Cursor vs Cursor Cloud
+
+- **Same issue discipline** in both environments.
+- Local: Dev Container; `gh` after `gh auth login` + `scripts/git-setup.sh`.
+- Cloud: follow `AGENTS.md` § Cursor Cloud (bare-metal Postgres, venv); still
+  use `gh` for issues/PRs — never a private cloud-only todo list.
+
+## Do not
+
+- Track new work only in chat transcripts or uncommitted `turnover/` notes
+- Open a second issue for the same root cause without searching first
+- Expand scope beyond the issue without updating it and asking the user
+- Close [#5] while the two-week clock is running — keep it as the index

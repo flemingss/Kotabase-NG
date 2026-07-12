@@ -18,9 +18,10 @@ keigo classification, BJT for business register).
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — production deployment, backup/migration drills
 - [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — domain terms mapped to standard software vocabulary
 - [`docs/FINDINGS.md`](docs/FINDINGS.md) — current implementation status and seeded data counts
-- [`NEXT_STEPS.md`](NEXT_STEPS.md) — milestone tasks and acceptance criteria
+- [`NEXT_STEPS.md`](NEXT_STEPS.md) — phase status (M1–M8 done; live-use clock)
+- [GitHub Issues #5](https://github.com/flemingss/Kotabase-NG/issues/5) — **live-use backlog** (post-milestone work queue)
 - [`docs/TURNOVER.md`](docs/TURNOVER.md) — most recent hardening pass, for whoever picks it up next
-- [`AGENTS.md`](AGENTS.md) — agent/engineering playbook and verification loops
+- [`AGENTS.md`](AGENTS.md) — agent playbook; GitHub Issues discipline for local + Cursor Cloud
 
 ## Just running it (no IDE)
 
@@ -76,14 +77,15 @@ core/                          domain API (sole database access layer)
 Dockerfile                     production app image
 ```
 
-## Current milestone
+## Current phase
 
-**M8 complete** — grammar, collocations, pitch accent, typed-production
-review grading, on top of the M1–M7 baseline (business/BJT layer, MCP
-interface). See [`docs/FINDINGS.md`](docs/FINDINGS.md) for the full status.
+**M1–M8 complete.** Now in **real-usage validation** (HLD §9 check 3): daily
+use for two weeks without a schema wipe. Prefer the Dev Container while
+fixing; prod compose when stable.
 
-Currently in **real-usage validation** (HLD §9 check 3): daily use for two
-weeks without a schema wipe, via the no-IDE Docker path above.
+**Work queue:** [GitHub Issues #5](https://github.com/flemingss/Kotabase-NG/issues/5)
+(live-use backlog) — not `NEXT_STEPS.md` checklists. Agents (local + Cursor
+Cloud) follow `AGENTS.md` / `.cursor/rules/github-issues.mdc`.
 
 ## Bare-metal fallback
 
